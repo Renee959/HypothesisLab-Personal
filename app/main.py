@@ -1,0 +1,483 @@
+import hashlib
+import os
+from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from threading import Lock
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
+from .rules import RULE_MODEL
+from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from .domain import (DIMENSIONS, FIELDS, REQUIRED, DecisionIn, DocumentIn, FeedbackIn,
+                     PlanIn, ProjectIn, ReviewIn, RevisionIn, SearchIn, preflight)
+from .retrieval import keyword_ranks, MAX_UPLOAD, chunk_text, parse_document
+from .knowledge import import_references
+from .local_models import REVIEW_MODELS, download_progress, installed_models, model_tag
+from .review import LocalReviewer, Worker, add_run, existing_run, run_view
+from .vector_rag import RagUnavailable, VectorRAG, review_query
+from .store import Store, add_document, add_project, add_version, decode, encode, get_version, key, utc
+
+
+def require(value, message="记录不存在"):
+    if value is None:
+        raise HTTPException(404, message)
+    return value
+
+
+def project_row(db, pid):
+    return require(db.execute("SELECT * FROM projects WHERE id=?", (pid,)).fetchone(), "项目不存在")
+
+
+def run_issue(run, iid):
+    return require(next((r for r in run["issues"] if r["id"] == iid), None), "风险不存在")
+
+
+def diff(parent, other):
+    return [{"field": field, "before": parent[field], "after": other[field]}
+            for field in FIELDS if parent[field] != other[field]]
+
+
+def revision_preview(run, selected):
+    fields = run["version"]["content"].copy()
+    changes = []
+    occupied = set()
+    for issue in run["issues"]:
+        decision = issue["decision"]
+        if issue["id"] not in selected or not decision or decision["action"] not in {"accept", "edit"}:
+            continue
+        field = issue["field"]
+        if field in occupied:
+            raise HTTPException(409, f"「{FIELDS[field]}」有多条候选替换，请选择一条")
+        occupied.add(field)
+        replacement = decision["replacement"]
+        if fields[field] == replacement:
+            continue
+        changes.append({"issue_id": issue["id"], "field": field, "title": issue["title"],
+                        "before": fields[field], "after": replacement, "decision": decision["action"],
+                        "proposal_id": decision["proposal_id"], "updated": decision["updated"]})
+        fields[field] = replacement
+    if not changes or len(changes) != len(set(selected)):
+        raise HTTPException(409, "仅能提交已采纳且会改变字段的建议")
+    token = hashlib.sha256(encode({"run_id": run["id"], "changes": changes}).encode()).hexdigest()
+    return {"token": token, "content": fields, "changes": changes, "parent_id": run["version_id"]}
+
+
+def make_report(run, versions, feedback):
+    label = {"accept": "已采纳", "edit": "修改后采纳", "reject": "已驳回", "evidence": "待补证",
+             "defer": "已暂缓", "resolve": "已处理", "reset": "待处理"}
+    levels = {"critical": "严重", "high": "高", "medium": "中", "low": "低"}
+    judgments = {"confirmed": "方案缺陷", "potential": "潜在风险", "insufficient": "信息不足"}
+    status = {"queued": "排队中", "running": "审查中", "completed": "已完成", "partial": "部分完成", "failed": "失败"}
+    source = run["version"]
+    local_time = datetime.fromisoformat(run["created"]).astimezone(timezone(timedelta(hours=8)))
+    lines = ["# HypothesisLab 实验前审计报告", "",
+             f"- 方案版本 v{source['number']}", f"- 模型 {run['model']}",
+             f"- 审查状态 {status[run['status']]}", f"- 运行时间 {local_time:%Y-%m-%d %H:%M:%S}（UTC+8）", "",
+             "## 视角完成情况", ""]
+    for step in run["steps"]:
+        error = f"。{step['error']}" if step["error"] else ""
+        lines.append(f"- {DIMENSIONS[step['dimension']][0]} · {status[step['status']]}{error}")
+    lines += ["", "## 方案快照", ""]
+    lines.extend(f"- **{FIELDS[field]}** {source['content'][field] or '待补充'}" for field in FIELDS)
+    lines += ["", "## 审查发现", ""]
+    for issue in run["issues"]:
+        decision = issue["decision"]
+        decision_label = label[decision["action"]] if decision else "待处理"
+        lines.extend([f"### {issue['title']}", "", f"- {levels[issue['severity']]} · {judgments[issue['judgment']]} · {decision_label}"])
+        if decision and decision["note"]:
+            lines.append("- 处理说明 " + decision["note"])
+        if decision and decision["replacement"]:
+            lines.append("- 已采纳的改写 " + decision["replacement"])
+        for proposal in issue["proposals"]:
+            lines.append(f"- {DIMENSIONS[proposal['dimension']][0]} · {judgments[proposal['judgment']]} · {proposal['rationale']}")
+            lines.extend(f"  - {ref['name']} / {ref['locator']}「{ref['quote']}」"
+                         + (f" <{ref['url']}>" if ref.get("url") else "") for ref in proposal["evidence"])
+            if not proposal["evidence"]:
+                lines.append("  - 待核实方案原文或补充资料")
+            lines.extend([f"  - 建议 {proposal['recommendation']}", f"  - 验证 {proposal['verification']}"])
+        lines.append("")
+    if not run["issues"]:
+        lines.extend(["当前完成的视角没有发现可报告的风险。", ""])
+    lines += ["## 修订版本", ""]
+    for version in versions:
+        lines.append(f"### v{version['number']}（基于 v{source['number']}）")
+        for change in version["changes"]:
+            lines.extend([f"- {FIELDS[change['field']]} · {change['title']}",
+                          f"  - 修改前 {change['before']}", f"  - 修改后 {change['after']}"])
+        lines.append("")
+    if not versions:
+        lines.extend(["未生成修订版本。", ""])
+    lines += ["## 实验结果反馈", ""]
+    for item in feedback:
+        value = item["data"]
+        outcome = {"supports": "支持", "contradicts": "反驳", "inconclusive": "暂不确定"}[value["outcome"]]
+        lines.extend([f"- v{item['number']} · {value['metric']} · 观察值 {value['observed']} · {outcome}",
+                      f"  - 预期 {value['expected'] or '未填写'}",
+                      f"  - 记录 {value['note']}"])
+        if value["issue_id"]:
+            lines.append("  - 关联风险 " + value["issue_id"])
+    return "\n".join(lines) + "\n"
+
+
+def create_app(db_path=None, provider=None, rag=None):
+    store = Store(Path(db_path or os.environ.get("HYPOTHESISLAB_DB", "data/hypothesislab.sqlite3")))
+    provider = provider or LocalReviewer()
+    rag = rag or VectorRAG()
+    downloads = Lock()
+
+    def model_choices():
+        return {"embedding": rag.model, "review": provider.model}
+
+    def model_ready(model=None):
+        if model == RULE_MODEL:
+            return True
+        if isinstance(provider, LocalReviewer):
+            return provider.supports(model or provider.model) and provider.ready(model)
+        return provider.ready() if hasattr(provider, "ready") else provider.configured
+
+    def retrieve(db, project_id):
+        return [dict(row) for row in db.execute("""
+            SELECT c.*,d.name,d.url FROM chunks c JOIN documents d ON d.id=c.document_id
+            WHERE d.project_id=?
+        """, (project_id,))]
+
+
+    @asynccontextmanager
+    async def lifespan(app):
+        store.initialize()
+        worker = Worker(store, provider)
+        app.state.worker = worker
+        worker.thread.start()
+        try:
+            yield
+        finally:
+            worker.stop.set()
+            worker.wakeup.set()
+            worker.thread.join(timeout=1)
+
+    app = FastAPI(title="HypothesisLab", lifespan=lifespan)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
+    static = Path(__file__).with_name("static")
+    app.mount("/assets", StaticFiles(directory=static), name="assets")
+
+    @app.exception_handler(RagUnavailable)
+    async def rag_error(request, exc):
+        return JSONResponse({"detail": str(exc)}, status_code=503)
+
+    @app.middleware("http")
+    async def local_requests(request, call_next):
+        origin = request.headers.get("origin")
+        if origin and origin != str(request.base_url).rstrip("/") and request.url.path.startswith("/api/"):
+            return JSONResponse({"detail": "仅支持从当前个人工作台访问"}, status_code=403)
+        return await call_next(request)
+
+    @app.get("/health")
+    def health():
+        with store.connect() as db:
+            db.execute("SELECT 1").fetchone()
+        return {"status":"ok", "storage":store.backend}
+
+    @app.get("/", include_in_schema=False)
+    def home():
+        return FileResponse(static / "index.html")
+
+    @app.get("/api/config")
+    def config():
+        installed = installed_models() if isinstance(provider, LocalReviewer) else None
+        local = {role: {"name": name, "ready": model_tag(name) in (installed or set())}
+                 for role, name in model_choices().items()}
+        ready = local["review"]["ready"] if isinstance(provider, LocalReviewer) else model_ready()
+        choices = [{"name": name, "label": label, "size": size, "ready": model_tag(name) in (installed or set())}
+                   for name, label, size in REVIEW_MODELS] if isinstance(provider, LocalReviewer) else []
+        if all(item["name"] != provider.model for item in choices):
+            choices.append(dict(name=provider.model, label="自定义", size="", ready=ready))
+        default = provider.model
+        if isinstance(provider, LocalReviewer):
+            choices.insert(0, dict(name=RULE_MODEL, label="无需模型", size="", ready=True))
+            default = RULE_MODEL
+            ready = True
+        vector_ready = bool(getattr(rag, "dsn", None) and local["embedding"]["ready"])
+        return {"runtime":"python", "storage":store.backend, "vector_ready":vector_ready, "fields": FIELDS, "required": REQUIRED, "dimensions": {k: v[0] for k, v in DIMENSIONS.items()},
+                "model_ready": ready, "model": default, "embedding_model": rag.model, "upload_limit": MAX_UPLOAD,
+                "ollama_ready": installed is not None, "local_models": local, "review_models": choices,
+                "workspace_api": 2}
+
+    @app.post("/api/models/{role}/download")
+    def download_model(role: str, model: str | None = None):
+        if role not in model_choices():
+            raise HTTPException(404, "模型类型不存在")
+        name = model_choices()[role]
+        if model is not None:
+            if role != "review" or not isinstance(provider, LocalReviewer) or not provider.supports(model):
+                raise HTTPException(422, "请选择支持的本地审查模型")
+            name = model
+        if name.endswith((":cloud", "-cloud")):
+            raise HTTPException(422, "请选择可在 Ollama 本地运行的模型标签")
+        installed = installed_models()
+        if installed is None:
+            raise HTTPException(503, "请先启动本地 Ollama，再刷新模型状态")
+        if model_tag(name) in installed:
+            return StreamingResponse(iter(['{"done":true}\n']), media_type="application/x-ndjson")
+        def stream():
+            if not downloads.acquire(blocking=False):
+                yield encode({"error": "已有一个模型正在下载"}) + "\n"
+                return
+            try:
+                for event in download_progress(name):
+                    yield encode(event) + "\n"
+            finally:
+                downloads.release()
+
+        return StreamingResponse(stream(), media_type="application/x-ndjson")
+
+    @app.get("/api/projects")
+    def projects():
+        with store.connect() as db:
+            return [dict(r) for r in db.execute("SELECT * FROM projects ORDER BY rowid")]
+
+    @app.post("/api/projects", status_code=201)
+    def create_project(body: ProjectIn):
+        with store.connect(write=True) as db:
+            return dict(project_row(db, add_project(db, body.title, body.description, body.objective)))
+
+    @app.get("/api/projects/{pid}")
+    def project(pid: str):
+        with store.connect() as db:
+            row = project_row(db, pid)
+            versions = [decode(r, "content", "changes") for r in db.execute(
+                "SELECT * FROM versions WHERE project_id=? ORDER BY number DESC", (pid,))]
+            documents = [dict(r) for r in db.execute("""SELECT d.*,COUNT(c.id) AS chunks FROM documents d
+                LEFT JOIN chunks c ON c.document_id=d.id WHERE d.project_id=? GROUP BY d.id ORDER BY d.rowid DESC""", (pid,))]
+            return dict(row, versions=versions, documents=documents)
+
+    @app.post("/api/projects/{pid}/versions", status_code=201)
+    def create_version(pid: str, body: PlanIn):
+        with store.connect(write=True) as db:
+            project_row(db, pid)
+            data = body.content.model_dump()
+            if body.parent_id:
+                parent = require(get_version(db, body.parent_id))
+                if parent["project_id"] != pid:
+                    raise HTTPException(404, "方案不属于此项目")
+                changes = diff(parent["content"], data)
+                if not changes:
+                    return parent
+            else:
+                changes = []
+            return add_version(db, pid, body.parent_id, data, changes)
+
+    @app.get("/api/versions/{vid}/preflight")
+    def version_preflight(vid: str):
+        with store.connect() as db:
+            return preflight(require(get_version(db, vid))["content"])
+
+    @app.get("/api/versions/{vid}/runs")
+    def version_runs(vid: str):
+        with store.connect() as db:
+            require(get_version(db, vid))
+            return [dict(row) for row in db.execute("SELECT * FROM runs WHERE version_id=? ORDER BY rowid DESC", (vid,))]
+
+    @app.post("/api/versions/{vid}/runs", status_code=202)
+    def start(vid: str, body: ReviewIn, request: Request):
+        with store.connect() as db:
+            version = require(get_version(db, vid))
+            check = preflight(version["content"])
+            if not check["ready"]:
+                raise HTTPException(422, {"message": "请补齐必填字段", "fields": check["blocked"]})
+            if rid := existing_run(db, version, body.request_id):
+                return {"id": rid}
+            chunks = retrieve(db, version["project_id"])
+        model = body.model or (RULE_MODEL if isinstance(provider, LocalReviewer) else provider.model)
+        if model != RULE_MODEL and (not provider.supports(model) if isinstance(provider, LocalReviewer) else model != provider.model):
+            raise HTTPException(422, "请选择支持的本地审查模型")
+        if not model_ready(model):
+            raise HTTPException(503, f"请先下载审查模型 {model}")
+        queries = {name: review_query(version["content"], name) for name in DIMENSIONS}
+        if model == RULE_MODEL:
+            contexts = {name: [] for name in queries}
+        elif isinstance(rag, VectorRAG) and chunks and not rag.dsn:
+            raise HTTPException(503, "请先配置 pgvector 与 BGE-M3，或改用规则预审")
+        else:
+            contexts = rag.search(version["project_id"], chunks, queries)
+        with store.connect(write=True) as db:
+            rid = add_run(db, version, body.request_id, model, contexts)
+        request.app.state.worker.wakeup.set()
+        return {"id": rid}
+
+    @app.get("/api/runs/{rid}")
+    def read_run(rid: str):
+        with store.connect() as db:
+            return require(run_view(db, rid))
+
+    @app.post("/api/runs/{rid}/retry/{dimension}", status_code=202)
+    def retry(rid: str, dimension: str, request: Request):
+        with store.connect() as db:
+            step = require(db.execute("""SELECT s.status, r.model FROM steps s JOIN runs r ON r.id=s.run_id
+                                      WHERE s.run_id=? AND s.dimension=?""", (rid, dimension)).fetchone())
+        if step["status"] == "failed":
+            model = step["model"]
+            if not model_ready(model) or (not isinstance(provider, LocalReviewer) and model != provider.model):
+                raise HTTPException(503, f"请先下载该记录使用的审查模型 {model}")
+            with store.connect(write=True) as db:
+                db.execute("UPDATE steps SET status='queued',error=NULL WHERE run_id=? AND dimension=? AND status='failed'",
+                           (rid, dimension))
+        request.app.state.worker.wakeup.set()
+        return {"id": rid}
+
+    @app.put("/api/runs/{rid}/issues/{iid}/decision")
+    def decide(rid: str, iid: str, body: DecisionIn):
+        with store.connect(write=True) as db:
+            issue = run_issue(require(run_view(db, rid)), iid)
+            proposal = next((option for option in issue["proposals"] if option["id"] == body.proposal_id), None)
+            if body.proposal_id and proposal is None:
+                raise HTTPException(409, "此判断已更新，请刷新后复核")
+            proposed = proposal["replacement"] if proposal else ""
+            if body.action == "accept" and not proposed:
+                raise HTTPException(422, "请先选择审查建议。没有可直接写入的内容时，请修改后采纳")
+            replacement = proposed if body.action == "accept" else body.replacement if body.action == "edit" else ""
+            update = utc()
+            db.execute("""INSERT INTO decisions VALUES (?,?,?,?,?,?,?)
+                          ON CONFLICT(run_id,issue_id) DO UPDATE SET action=excluded.action,note=excluded.note,
+                          replacement=excluded.replacement,proposal_id=excluded.proposal_id,updated=excluded.updated""",
+                       (rid, iid, body.action, body.note, replacement, body.proposal_id, update))
+            return run_issue(run_view(db, rid), iid)
+
+    @app.post("/api/runs/{rid}/preview")
+    def preview(rid: str, selected: list[str]):
+        with store.connect() as db:
+            return revision_preview(require(run_view(db, rid)), selected)
+
+    @app.post("/api/runs/{rid}/revisions", status_code=201)
+    def revision(rid: str, body: RevisionIn):
+        with store.connect(write=True) as db:
+            existing = db.execute("SELECT * FROM versions WHERE source_run=? AND fingerprint=?", (rid, body.token)).fetchone()
+            if existing:
+                return decode(existing, "content", "changes")
+            run = require(run_view(db, rid))
+            draft = revision_preview(run, body.selected)
+            if draft["token"] != body.token:
+                raise HTTPException(409, "审查决定发生变化，请重新预览")
+            return add_version(db, run["version"]["project_id"], run["version_id"], draft["content"],
+                               draft["changes"], rid, body.token)
+
+    @app.get("/api/projects/{pid}/compare")
+    def compare(pid: str, before: str, after: str):
+        with store.connect() as db:
+            a = require(get_version(db, before))
+            b = require(get_version(db, after))
+            if a["project_id"] != pid or b["project_id"] != pid:
+                raise HTTPException(404, "版本不属于此项目")
+            return {"before": a, "after": b, "changes": diff(a["content"], b["content"])}
+
+    @app.post("/api/projects/{pid}/documents", status_code=201)
+    def create_document(pid: str, body: DocumentIn):
+        digest = hashlib.sha256(body.content.encode()).hexdigest()
+        chunks = chunk_text([("正文", body.content)])
+        with store.connect(write=True) as db:
+            project_row(db, pid)
+            return {"id": add_document(db, pid, body.name, "text", body.url, digest, chunks)}
+
+    @app.put("/api/projects/{pid}/upload", status_code=201)
+    async def upload(pid: str, request: Request, name: str):
+        if request.headers.get("content-type") != "application/octet-stream":
+            raise HTTPException(415, "请从资料库上传文件")
+        data = bytearray()
+        async for chunk in request.stream():
+            data.extend(chunk)
+            if len(data) > MAX_UPLOAD:
+                raise HTTPException(413, "文件不能超过 8 MiB")
+        docname = name.replace("\\", "/").split("/")[-1][:160]
+        try:
+            kind, chunks = await run_in_threadpool(parse_document, docname, bytes(data))
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from None
+        except Exception:
+            raise HTTPException(422, "无法读取文档，请检查文件或使用文字版") from None
+        digest = hashlib.sha256(data).hexdigest()
+        with store.connect(write=True) as db:
+            project_row(db, pid)
+            existing = db.execute("SELECT id FROM documents WHERE project_id=? AND name=? AND digest=?",
+                                  (pid, docname, digest)).fetchone()
+            return {"id": existing["id"] if existing else add_document(db, pid, docname, kind, "", digest, chunks)}
+
+    @app.post("/api/projects/{pid}/knowledge", status_code=201)
+    def add_knowledge(pid: str):
+        with store.connect(write=True) as db:
+            project_row(db, pid)
+            added = import_references(db, pid)
+        return {"added": len(added)}
+
+    @app.post("/api/projects/{pid}/search")
+    def search(pid: str, body: SearchIn):
+        with store.connect() as db:
+            project_row(db, pid)
+            chunks = retrieve(db, pid)
+        if isinstance(rag, VectorRAG) and (not rag.dsn or model_tag(rag.model) not in (installed_models() or set())):
+            lookup = {c["id"]: c for c in chunks}
+            results = [dict(lookup[cid], similarity=None) for cid in keyword_ranks(body.q, chunks, 6)]
+            search_model = "关键词"
+        else:
+            results = rag.search(pid, chunks, {"query": body.q}, limit=6)["query"]
+            search_model = rag.model
+        with store.connect() as db:
+            active = {chunk["id"] for chunk in retrieve(db, pid)}
+        return {"model": search_model, "results": [result for result in results if result["id"] in active]}
+
+    @app.get("/api/projects/{pid}/documents/{did}")
+    def document(pid: str, did: str):
+        with store.connect() as db:
+            row = require(db.execute("SELECT * FROM documents WHERE id=? AND project_id=?", (did, pid)).fetchone())
+            chunks = [dict(r) for r in db.execute("SELECT * FROM chunks WHERE document_id=? ORDER BY rowid", (did,))]
+            return dict(row, chunks=chunks)
+
+    @app.delete("/api/projects/{pid}/documents/{did}", status_code=204)
+    def remove_document(pid: str, did: str):
+        with store.connect(write=True) as db:
+            ids = [row["id"] for row in db.execute("SELECT id FROM chunks WHERE document_id=?", (did,))]
+            if not db.execute("DELETE FROM documents WHERE id=? AND project_id=?", (did, pid)).rowcount:
+                raise HTTPException(404, "资料不存在")
+        rag.remove(pid, ids)
+        return Response(status_code=204)
+
+    @app.get("/api/versions/{vid}/feedback")
+    def feedback(vid: str):
+        with store.connect() as db:
+            require(get_version(db, vid))
+            return [decode(row, "data") for row in db.execute(
+                "SELECT * FROM feedback WHERE version_id=? ORDER BY rowid DESC", (vid,))]
+
+    @app.post("/api/versions/{vid}/feedback", status_code=201)
+    def add_feedback(vid: str, body: FeedbackIn):
+        with store.connect(write=True) as db:
+            version = require(get_version(db, vid))
+            if body.issue_id:
+                runs = {row["id"] for row in db.execute("SELECT id FROM runs WHERE version_id=?", (vid,))}
+                if version["source_run"]:
+                    runs.add(version["source_run"])
+                if not any(issue["id"] == body.issue_id for rid in runs for issue in run_view(db, rid)["issues"]):
+                    raise HTTPException(422, "反馈只能关联该版本或其来源审查中的风险")
+            identity = key()
+            db.execute("INSERT INTO feedback VALUES (?,?,?,?,?)",
+                       (identity, vid, body.issue_id, encode(body.model_dump()), utc()))
+            return {"id": identity}
+
+    @app.get("/api/runs/{rid}/report")
+    def export_report(rid: str):
+        with store.connect() as db:
+            run = require(run_view(db, rid))
+            revisions = [decode(r, "content", "changes") for r in db.execute(
+                "SELECT * FROM versions WHERE source_run=? ORDER BY number", (rid,))]
+            feedback = [decode(r, "data") for r in db.execute("""SELECT f.*,v.number FROM feedback f
+                JOIN versions v ON v.id=f.version_id WHERE v.id=? OR v.source_run=? ORDER BY v.number,f.rowid""",
+                (run["version_id"], rid))]
+            return Response(make_report(run, revisions, feedback), media_type="text/markdown",
+                            headers={"Content-Disposition": f'attachment; filename="hypothesislab-{rid}.md"'})
+
+    return app
+
+
+app = create_app()

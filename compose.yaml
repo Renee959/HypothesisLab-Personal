@@ -1,0 +1,47 @@
+name: hypothesislab-personal
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      HL_COMPOSE: "1"
+      HYPOTHESISLAB_DB: /srv/data/hypothesislab.sqlite3
+      HYPOTHESISLAB_OLLAMA_URL: http://ollama:11434
+      HYPOTHESISLAB_VECTOR_DSN: "postgresql://hypothesislab:${HYPOTHESISLAB_PG_PASSWORD:?Run python init_env.py first}@postgres:5432/hypothesislab"
+    volumes:
+      - workspace:/srv/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+  postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hypothesislab
+      POSTGRES_USER: hypothesislab
+      POSTGRES_PASSWORD: "${HYPOTHESISLAB_PG_PASSWORD:?Run python init_env.py first}"
+    volumes:
+      - vectors:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hypothesislab -d hypothesislab"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - models:/root/.ollama
+volumes:
+  workspace:
+  vectors:
+  models:
