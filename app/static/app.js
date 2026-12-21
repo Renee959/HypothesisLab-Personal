@@ -143,20 +143,20 @@ function modelSetup() {
   const rows=[{label:"向量检索",size:"1.2 GB",...config.local_models.embedding,role:"embedding"},
     ...(config.review_models??[config.local_models.review]).map(model=>({...model,role:"review"}))];
   return `<div class="card-body model-body">
-    <p>规则预审与关键词检索无需模型。Qwen 负责审查，BGE-M3 与 pgvector 提供资料检索。</p>
-    ${config.ollama_ready?"":'<p class="screen-status">未连接本地 Ollama，可继续使用规则预审。启动模型服务后请刷新状态。</p>'}
+    <p>规则预审与 Qwen 在本机运行。DeepSeek 使用云端 API，按用量计费。密钥仅在服务端配置。</p>
+    ${config.ollama_ready?"":'<p class="screen-status">Ollama 未连接。规则预审和 DeepSeek 均不依赖 Ollama。</p>'}
     <label class="model-picker">本次审查使用<select id="review-model">${options(rows.filter(item=>item.role==="review").map(item=>[item.name,`${item.name} · ${item.label??"审查"}`]),activeModel().name)}</select></label>
     ${!activeModel()?.ready?`<p>所选模型尚未就绪。${btn("fallback","改用规则预审","mini")}</p>`:""}
     <ul class="model-list">${rows.map(model=>`<li><div><strong>${esc(model.name)}</strong>
       <span class="subtle">${esc(model.label??"审查")} ${esc(model.size??"")}</span></div>
-      <span>${model.ready?tag("可以使用","green"):
+      <span>${model.cloud?((model.ready?"密钥已配置":"未配置密钥")+" "+btn("check-cloud","检测连接","mini")):model.ready?tag("可以使用","green"):
         btn("model-download","下载到本机","mini",`${idAttr(model.role)} data-model="${esc(model.name)}"`)}</span>
     </li>`).join("")}</ul>
     <div id="pull-status" role="status" aria-live="polite"></div>
     <div class="buttons">${btn("refresh-model","刷新模型状态")}</div></div>`;
 }
 function fillModelDialog() {
-  $("model-dialog").innerHTML=`<header class="dialog-head"><h2 id="model-dialog-title">本地模型</h2>${btn("close-dialog","关闭","mini")}</header>${modelSetup()}`;
+  $("model-dialog").innerHTML=`<header class="dialog-head"><h2 id="model-dialog-title">审查模型与检索</h2>${btn("close-dialog","关闭","mini")}</header>${modelSetup()}`;
   if (state.downloading && $("pull-status")) $("pull-status").textContent=state.pullMessage ?? "";
 }
 function pullStatus(message) {
@@ -308,16 +308,22 @@ function planForm(plan) {
 }
 function preflightView(plan) {
   if (!plan) return empty("先保存方案，再检查必填信息。");
+  const model=activeModel();
+  const cloud=!!model?.cloud;
+  const needsIndex=!cloud && model?.name!=="规则预审" && state.project.documents.length && !state.config.vector_ready;
   const check=state.check;
   if (!check) return empty("正在检查方案字段…");
   const labels = key => key.map(f=>state.fields[f]).join("、");
   const body=`<div class="card-body"><h3>${check.ready?"可以发起审查":"请先补齐必填字段"}</h3>
     ${check.blocked.length?`<p><strong>待补字段</strong>　${esc(labels(check.blocked))}</p>`:""}
     ${check.warnings.length?`<p><strong>建议补充</strong>　${esc(labels(check.warnings))}</p>`:""}
-    <p class="subtle">${activeModel()?.name==="规则预审"?"规则预审会检查字段缺失和部分明确的设计风险。未命中仍需人工复核。":`审查模型 ${esc(activeModel()?.name)}。启动后将检查当前方案及相关资料。`}</p>
-    ${!activeModel()?.ready?"<p>启动前请下载审查模型。</p>":""}
-    ${activeModel()?.name!=="规则预审" && state.project.documents.length && !state.config.vector_ready?"<p>使用 Qwen 审查项目资料需要 pgvector 和 BGE-M3。也可以切换到规则预审。</p>":""}
-    <div class="buttons">${(!activeModel()?.ready || (activeModel()?.name!=="规则预审" && !state.config.vector_ready))?btn("model-toggle","设置本地模型"):""} ${btn("run","启动四视角审查","primary",check.ready && activeModel()?.ready && (activeModel()?.name==="规则预审" || !state.project.documents.length || state.config.vector_ready)?"":"disabled")}
+    ${cloud?`<div class="cloud-scope"><strong>DeepSeek 云端审查 · 按用量计费</strong>
+      <p>四个视角将分别发送当前版本的方案字段，包括已填入字段的文档摘录。请先移除敏感信息。</p>
+      ${state.project.documents.length?`<label><input type="checkbox" id="cloud-excerpts"> 同时发送本项目的检索片段（每个视角最多 3 段，${state.config.vector_ready?"混合检索":"关键词检索"}）</label>`:""}
+    </div>`:`<p class="subtle">${model?.name==="规则预审"?"规则预审会检查字段缺失和部分明确的设计风险。未命中仍需人工复核。":`审查模型 ${esc(model?.name)}。启动后将检查当前方案及相关资料。`}</p>`}
+    ${!model?.ready?(cloud?"<p>请在本机配置 DEEPSEEK_API_KEY 并刷新模型状态。</p>":"<p>启动前请下载审查模型。</p>"):""}
+    ${needsIndex?"<p>使用 Qwen 审查项目资料需要 pgvector 和 BGE-M3。也可以切换到规则预审。</p>":""}
+    <div class="buttons">${btn("model-toggle","选择审查模型")} ${btn("run","启动四视角审查","primary",check.ready && model?.ready && !needsIndex?"":"disabled")}
     ${btn("stage","返回方案","",idAttr("plan"))}</div></div>`;
   return body;
 }
@@ -589,6 +595,18 @@ document.addEventListener("click",event=>{
     input.focus();
     return;
   }
+  if (action==="check-cloud") {
+    element.disabled=true;
+    const status=$("pull-status");
+    status.textContent="正在验证密钥，仅查询模型列表…";
+    request("/deepseek/check",{method:"POST"}).then(async result=>{
+      state.config=await request("/config");
+      refreshControls();
+      fillModelDialog();
+      $("pull-status").textContent="已连接 DeepSeek · "+result.model;
+    }).catch(error=>{status.textContent=error.message;}).finally(()=>{element.disabled=false;});
+    return;
+  }
   if (action==="refresh-model") {
     request("/config").then(config=>{
       state.config=config;
@@ -662,15 +680,22 @@ document.addEventListener("click",event=>{
     },
 
     run:async()=>{
-      notice(activeModel().name==="规则预审"?"正在提交审查…":"正在检索方案证据，未索引的资料会先生成向量。");
-      const run=await json(`/versions/${state.vid}/runs`,"POST",{request_id:crypto.randomUUID(),model:activeModel().name});
+      const model=activeModel();
+      const include=!!model.cloud && !!$("cloud-excerpts")?.checked;
+      if (model.cloud && !window.confirm("确认将当前方案字段"+(include?"和检索片段":"")+"发送至 DeepSeek？四个视角分别调用，可能产生费用。")) return false;
+      notice(model.cloud?"正在验证 DeepSeek 连接…":model.name==="规则预审"?"正在提交审查…":"正在检索方案证据，未索引的资料会先生成向量。");
+      const run=await json(`/versions/${state.vid}/runs`,"POST",{
+        request_id:crypto.randomUUID(),model:model.name,cloud_consent:!!model.cloud,include_excerpts:include
+      });
       state.runs=await request(`/versions/${state.vid}/runs`);
       await loadRun(run.id);
       state.stage="review";
       return "审查任务已提交。";
     },
     retry:async()=>{
-      await request(`/runs/${state.run.id}/retry/${id}`,{method:"POST"});
+      const cloud=state.config.review_models.some(m=>m.cloud && m.name===state.run.model);
+      if (cloud && !window.confirm("重试将再次向 DeepSeek 发送原方案"+(state.run.has_excerpts?"及该视角已选片段":"")+"，可能产生费用。是否继续？")) return false;
+      await json(`/runs/${state.run.id}/retry/${id}`,"POST",{cloud_consent:cloud});
       state.run=await request("/runs/"+state.run.id);
       return "已将失败视角加入队列。";
     },

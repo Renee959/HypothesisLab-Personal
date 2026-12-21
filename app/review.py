@@ -8,6 +8,7 @@ from threading import Event, Thread
 import httpx
 from pydantic import ValidationError
 
+from .deepseek import CLOUD_MODEL, ProviderError, complete
 from .domain import DIMENSIONS, FIELDS, STATIC_CHECKS, Finding, missing
 from .local_models import REVIEW_MODELS, installed_models, model_tag, ollama_url
 from .rules import RULE_MODEL, check_rules
@@ -17,25 +18,25 @@ from .store import decode, encode, key, utc
 SEVERITY = {"critical": 4, "high": 3, "medium": 2, "low": 1}
 
 
-class ProviderError(Exception):
-    """A safe error to display without remote responses or credentials."""
-
-
 class LocalReviewer:
     configured = True
     parallelism = 1
 
     def __init__(self):
         self.model = os.getenv("HYPOTHESISLAB_REVIEW_MODEL", "qwen2.5:3b")
+        if self.model == CLOUD_MODEL:
+            self.model = "qwen2.5:3b"
 
     def supports(self, model):
+        if model == CLOUD_MODEL:
+            return False  # Never download or route a cloud model through Ollama.
         return (model == self.model or model in {item[0] for item in REVIEW_MODELS}) and not model.endswith((":cloud", "-cloud"))
 
     def ready(self, model=None):
         return model_tag(model or self.model) in (installed_models() or set())
 
     def review(self, plan, dimension, context, model):
-        if not self.supports(model):
+        if model != CLOUD_MODEL and not self.supports(model):
             raise ProviderError("此记录使用历史模型，请从方案发起新一轮本地审查")
         finding_schema = Finding.model_json_schema()
         instruction = (
@@ -59,6 +60,8 @@ class LocalReviewer:
                       "properties": {"findings": {"type": "array", "maxItems": 2,
                                                  "items": finding_schema}}}
             schema["$defs"] = finding_schema.pop("$defs", {})
+            if model == CLOUD_MODEL:
+                return complete(instruction, input_sources, schema)
             response = httpx.post(
                 f"{ollama_url()}/api/chat",
                 json={"model": model, "stream": False, "format": schema,
@@ -164,7 +167,9 @@ def run_view(db, rid):
     decisions = {row["issue_id"]: dict(row) for row in db.execute("SELECT * FROM decisions WHERE run_id=?", (rid,))}
     findings = [*static_findings(version["content"]), *(item for step in steps for item in step.pop("findings"))]
     issues = group_findings(rid, findings, decisions)
-    return dict(run, status=status, version=version, steps=steps, issues=issues)
+    has_excerpts = bool(db.execute(
+        "SELECT 1 FROM steps WHERE run_id=? AND context<>'[]' LIMIT 1", (rid,)).fetchone())
+    return dict(run, status=status, version=version, steps=steps, issues=issues, has_excerpts=has_excerpts)
 
 
 def existing_run(db, version, request_id):

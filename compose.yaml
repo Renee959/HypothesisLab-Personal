@@ -7,6 +7,7 @@ services:
       - "127.0.0.1:8000:8000"
     environment:
       HL_COMPOSE: "1"
+      DEEPSEEK_API_KEY: "${DEEPSEEK_API_KEY:-}"
       HYPOTHESISLAB_DB: /srv/data/hypothesislab.sqlite3
       HYPOTHESISLAB_OLLAMA_URL: http://ollama:11434
       HYPOTHESISLAB_VECTOR_DSN: "postgresql://hypothesislab:${HYPOTHESISLAB_PG_PASSWORD:?Run python init_env.py first}@postgres:5432/hypothesislab"

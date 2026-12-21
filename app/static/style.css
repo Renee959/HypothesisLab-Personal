@@ -557,3 +557,7 @@ dialog::backdrop {background:rgb(13 27 49 / 32%)}
     .status-text {white-space:normal}
   }
 }
+
+.cloud-scope { margin: 12px 0; padding: 12px 16px; border-left: 3px solid #4274bb; background: rgba(73,134,208,.075); }
+.cloud-scope label { display: flex; align-items: baseline; gap: 8px; cursor: pointer; }
+.cloud-scope input[type=checkbox] { width: auto; min-height: 0; flex: none; }

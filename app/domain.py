@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import StrictBool, BaseModel, ConfigDict, Field, model_validator
 
 
 FIELDS = {
@@ -62,6 +62,12 @@ class PlanIn(Input):
 class ReviewIn(Input):
     request_id: str = Field(min_length=8, max_length=100)
     model: str | None = Field(default=None, max_length=100)
+    cloud_consent: StrictBool = False
+    include_excerpts: StrictBool = False
+
+
+class RetryIn(Input):
+    cloud_consent: StrictBool = False
 
 
 DecisionAction = Literal["accept", "edit", "reject", "evidence", "defer", "resolve", "reset"]

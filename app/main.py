@@ -7,13 +7,14 @@ from threading import Lock
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
+from .deepseek import CLOUD_MODEL, ProviderError, api_key, check_connection
 from .rules import RULE_MODEL
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .domain import (DIMENSIONS, FIELDS, REQUIRED, DecisionIn, DocumentIn, FeedbackIn,
-                     PlanIn, ProjectIn, ReviewIn, RevisionIn, SearchIn, preflight)
+                     PlanIn, ProjectIn, ReviewIn, RetryIn, RevisionIn, SearchIn, preflight)
 from .retrieval import keyword_ranks, MAX_UPLOAD, chunk_text, parse_document
 from .knowledge import import_references
 from .local_models import REVIEW_MODELS, download_progress, installed_models, model_tag
@@ -78,6 +79,8 @@ def make_report(run, versions, feedback):
              f"- 方案版本 v{source['number']}", f"- 模型 {run['model']}",
              f"- 审查状态 {status[run['status']]}", f"- 运行时间 {local_time:%Y-%m-%d %H:%M:%S}（UTC+8）", "",
              "## 视角完成情况", ""]
+    if run["model"] == CLOUD_MODEL:
+        lines.insert(4, "- 云端审查范围 " + ("方案及检索片段" if run["has_excerpts"] else "仅当前方案字段"))
     for step in run["steps"]:
         error = f"。{step['error']}" if step["error"] else ""
         lines.append(f"- {DIMENSIONS[step['dimension']][0]} · {status[step['status']]}{error}")
@@ -133,6 +136,8 @@ def create_app(db_path=None, provider=None, rag=None):
         return {"embedding": rag.model, "review": provider.model}
 
     def model_ready(model=None):
+        if model == CLOUD_MODEL:
+            return isinstance(provider, LocalReviewer) and bool(api_key())
         if model == RULE_MODEL:
             return True
         if isinstance(provider, LocalReviewer):
@@ -198,6 +203,8 @@ def create_app(db_path=None, provider=None, rag=None):
         default = provider.model
         if isinstance(provider, LocalReviewer):
             choices.insert(0, dict(name=RULE_MODEL, label="无需模型", size="", ready=True))
+            choices.insert(1, dict(name=CLOUD_MODEL, label="DeepSeek 云端", size="", cloud=True,
+                                   ready=bool(api_key())))
             default = RULE_MODEL
             ready = True
         vector_ready = bool(getattr(rag, "dsn", None) and local["embedding"]["ready"])
@@ -205,6 +212,20 @@ def create_app(db_path=None, provider=None, rag=None):
                 "model_ready": ready, "model": default, "embedding_model": rag.model, "upload_limit": MAX_UPLOAD,
                 "ollama_ready": installed is not None, "local_models": local, "review_models": choices,
                 "workspace_api": 2}
+
+    @app.post("/api/deepseek/check")
+    def check_cloud():
+        try:
+            return check_connection()
+        except ProviderError as exc:
+            raise HTTPException(503, str(exc)) from None
+
+    def verify_cloud(consent):
+        if not consent:
+            raise HTTPException(422, "请先确认向 DeepSeek 发送本次审查内容")
+        if not isinstance(provider, LocalReviewer):
+            raise HTTPException(422, "当前工作台未启用云端审查")
+        check_cloud()
 
     @app.post("/api/models/{role}/download")
     def download_model(role: str, model: str | None = None):
@@ -290,15 +311,24 @@ def create_app(db_path=None, provider=None, rag=None):
                 raise HTTPException(422, {"message": "请补齐必填字段", "fields": check["blocked"]})
             if rid := existing_run(db, version, body.request_id):
                 return {"id": rid}
-            chunks = retrieve(db, version["project_id"])
+            chunks = [] if body.model == CLOUD_MODEL and not body.include_excerpts else retrieve(db, version["project_id"])
         model = body.model or (RULE_MODEL if isinstance(provider, LocalReviewer) else provider.model)
-        if model != RULE_MODEL and (not provider.supports(model) if isinstance(provider, LocalReviewer) else model != provider.model):
+        if model == CLOUD_MODEL:
+            verify_cloud(body.cloud_consent)
+        elif model != RULE_MODEL and (not provider.supports(model) if isinstance(provider, LocalReviewer) else model != provider.model):
             raise HTTPException(422, "请选择支持的本地审查模型")
         if not model_ready(model):
             raise HTTPException(503, f"请先下载审查模型 {model}")
         queries = {name: review_query(version["content"], name) for name in DIMENSIONS}
-        if model == RULE_MODEL:
+        if model == RULE_MODEL or (model == CLOUD_MODEL and not chunks):
             contexts = {name: [] for name in queries}
+        elif model == CLOUD_MODEL:
+            if rag.dsn and model_tag(rag.model) in (installed_models() or set()):
+                contexts = rag.search(version["project_id"], chunks, queries, limit=3)
+            else:
+                lookup = {c["id"]: c for c in chunks}
+                contexts = {name: [lookup[cid] for cid in keyword_ranks(q, chunks, 3)]
+                            for name, q in queries.items()}
         elif isinstance(rag, VectorRAG) and chunks and not rag.dsn:
             raise HTTPException(503, "请先配置 pgvector 与 BGE-M3，或改用规则预审")
         else:
@@ -314,13 +344,15 @@ def create_app(db_path=None, provider=None, rag=None):
             return require(run_view(db, rid))
 
     @app.post("/api/runs/{rid}/retry/{dimension}", status_code=202)
-    def retry(rid: str, dimension: str, request: Request):
+    def retry(rid: str, dimension: str, request: Request, body: RetryIn | None = None):
         with store.connect() as db:
             step = require(db.execute("""SELECT s.status, r.model FROM steps s JOIN runs r ON r.id=s.run_id
                                       WHERE s.run_id=? AND s.dimension=?""", (rid, dimension)).fetchone())
         if step["status"] == "failed":
             model = step["model"]
-            if not model_ready(model) or (not isinstance(provider, LocalReviewer) and model != provider.model):
+            if model == CLOUD_MODEL:
+                verify_cloud(body and body.cloud_consent)
+            elif not model_ready(model) or (not isinstance(provider, LocalReviewer) and model != provider.model):
                 raise HTTPException(503, f"请先下载该记录使用的审查模型 {model}")
             with store.connect(write=True) as db:
                 db.execute("UPDATE steps SET status='queued',error=NULL WHERE run_id=? AND dimension=? AND status='failed'",
