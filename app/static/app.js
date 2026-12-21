@@ -1,3 +1,4 @@
+import {analysisView, applyResult, drawPlots, disposePlots} from "./results.js";
 const pages = {
   dashboard: "项目概览",
   audit: "方案审查",
@@ -102,6 +103,8 @@ function projectForm(dialog=false) {
   </form>`;
 }
 function render() {
+  watchRun();
+  disposePlots();
   layout();
   const renderPage={dashboard,library,graph,audit,experiments,report};
   if (!state.config) {
@@ -119,6 +122,7 @@ function render() {
       <ol class="trace"><li><b>录入方案</b><span>从文档中选取数据来源</span></li><li><b>复核风险</b><span>对照原文，决定如何修改</span></li><li><b>验证修订</b><span>对比方案版本，记录实测结果</span></li></ol>
       <p class="storage">项目保存在本机 · ${state.config.storage==="postgres"?"PostgreSQL":"SQLite"}</p>
     </section>${panel("新建科研项目",projectForm())}</div>`;
+  if (state.page==="experiments") drawPlots(selectedResult());
   if (state.project && state.page==="audit" && state.stage==="plan") {
     const save=$("plan-form")?.querySelector(".buttons");
     if(save) save.insertAdjacentHTML("afterbegin",'<span id="filled" class="subtle"></span>');
@@ -441,6 +445,9 @@ function changesTable(changes, withTitle=false) {
     esc(state.fields[c.field])+(withTitle&&c.title?`<p class="paper-evidence">${esc(c.title)}</p>`:""),esc(c.before),esc(c.after),
   ]),"diff-table"):empty("两个版本的内容一致。");
 }
+function selectedResult() {
+  return state.results?.find(item=>item.id===state.analysisId)??state.results?.[0];
+}
 function experiments() {
   if (!version()) return panel("方案版本",empty("请先录入方案。"),go("audit","录入方案"));
   const compare=`<form class="control picker" id="compare-form">
@@ -452,14 +459,16 @@ function experiments() {
     <strong>${esc(data.metric)}</strong> · ${esc(data.observed)} · ${tag(outcomes[data.outcome])}
     <p>${esc(data.note)}</p><p class="subtle">${data.expected?"预期 "+esc(data.expected):""} ${data.issue_id?"· 关联风险已记录":""}</p></article>`).join("")}</div>`:empty("此版本暂无实验反馈。");
   const issueOptions=[["","可选关联"] ,...state.feedbackIssues.map(row=>[row.id,row.title])];
-  const feedback=`<form id="feedback-form" class="form"><label>指标<input name="metric" required maxlength="100"></label>
+  const feedback=`<form id="feedback-form" class="form"><input type="hidden" name="experiment_id"><label>指标<input name="metric" required maxlength="100"></label>
     <label>实测值<input name="observed" required maxlength="250"></label><label>预期值<input name="expected" maxlength="250"></label>
     <label>判断<select name="outcome">${options(Object.entries(outcomes),"inconclusive")}</select></label>
     <label>关联风险<select name="issue_id">${options(issueOptions,"")}</select></label>
     <label class="wide">验证记录<textarea name="note" required maxlength="2000"></textarea></label>
     <div class="wide"><button class="btn primary" type="submit">保存结果反馈</button></div></form>`;
   return `<div class="section-body">
-    ${panel("实验结果反馈",versionBar()+runLink+recorded+feedback,`<span class="record-id">v${version().number}</span>`)}
+    ${panel("执行方案",versionBar()+runLink)}
+    ${analysisView({state,esc,options,panel,table})}
+    ${panel("实验结果反馈",recorded+feedback,`<span class="record-id">v${version().number}</span>`)}
     ${panel("方案版本对照",compare+(state.compare?changesTable(state.compare.changes):empty("请选择两个版本。")))}
   </div>`;
 }
@@ -481,6 +490,7 @@ async function loadProject(id) {
 }
 async function loadVersion(id) {
   state.vid=id;
+  state.analysisId=null;state.results=[];
   state.planDraft=null;
   state.filter=state.decisionFilter="all";
   const key="hl-draft:"+state.project.id+":"+(id??"new");
@@ -489,8 +499,8 @@ async function loadVersion(id) {
   state.planDocument=null;
   Object.assign(state,{run:null,runs:[],iid:null,proposal:null,editDecision:null,check:null,preview:null,compare:null,report:undefined,feedback:[],feedbackIssues:[]});
   if (!id) return;
-  const [runs,check,feedback] = await Promise.all([request(`/versions/${id}/runs`),request(`/versions/${id}/preflight`),request(`/versions/${id}/feedback`)]);
-  Object.assign(state,{runs,check,feedback});
+  const [runs,check,feedback,results] = await Promise.all([request(`/versions/${id}/runs`),request(`/versions/${id}/preflight`),request(`/versions/${id}/feedback`),request(`/versions/${id}/experiments`)]);
+  Object.assign(state,{runs,check,feedback,results});
   if (runs.length) await loadRun(runs[0].id);
   const source=version().source_run;
   if (source) {
@@ -585,6 +595,7 @@ async function busy(fn) {
 }
 
 document.addEventListener("click",event=>{
+  if (event.target.id==="use-result") {applyResult(selectedResult());return;}
   const element=event.target.closest("[data-action]");
   if (!element || element.disabled) return;
   const {action,id}=element.dataset;
@@ -757,6 +768,22 @@ document.addEventListener("click",event=>{
 });
 document.addEventListener("change",event=>{
   const {id,value}=event.target;
+  if (id==="result-file") {
+    const input=event.target, file=input.files[0], label=$("file-summary"),submit=$("analyze"), picker=$("analysis-metric");
+    submit.disabled=true;picker.innerHTML="";
+    if (!file) {label.textContent="";return;}
+    if (file.size>4*1024*1024) {label.textContent="文件超过 4 MiB，请先拆分。";return;}
+    label.textContent="正在检查列名、行数与指标…";
+    request(`/versions/${state.vid}/experiments?preview=true&name=${encodeURIComponent(file.name)}`,{method:"PUT",body:file})
+    .then(info=>{
+      if (input.files[0]!==file) return;
+      picker.innerHTML=options(info.metrics.map(name=>[name,name]),info.metrics[0]);
+      label.innerHTML=`共 ${info.observations} 条观测 · ${info.metrics.length} 个指标 · 前 ${info.sample.length} 条预览`+
+        table(["单位","组别","重复","指标","观测"],info.sample.map(r=>[esc(r.unit),esc(r.arm),esc(r.rep),esc(r.metric),r.value??"失败"]));
+      submit.disabled=false;
+    }).catch(error=>{if(input.files[0]===file) label.textContent=error.message;});
+    return;
+  }
   if (id==="project-files") showProjectFiles(event.target);
   else if(id==="plan-file"||id==="library-file") event.target.previousElementSibling.textContent=event.target.files[0]?.name||"选择文件";
   if (id==="review-model") {
@@ -770,6 +797,7 @@ document.addEventListener("change",event=>{
     event.target.form.querySelector(".decision-replacement").hidden=value!=="edit";
   }
   const handlers={
+    "analysis-picker":()=>{state.analysisId=value;},
     "mobile-nav":()=>navigate(value),
     "project-picker":async()=>{await loadProject(value);await navigate("dashboard");},
     "version-picker":async()=>{await loadVersion(value);if(state.page==="report")await loadReport();},
@@ -881,8 +909,18 @@ document.addEventListener("submit",event=>{
     },
     "revision-form":()=>showPreview(form.getAll("selected")),
     "compare-form":()=>compareVersions(data.before,data.after),
+    "analysis-form":async()=>{
+      const {file,...settings}=data;
+      const params=new URLSearchParams({...settings,name:file.name});
+      notice("正在按独立单位汇总并计算区间…");
+      const saved=await request(`/versions/${state.vid}/experiments?${params}`,{method:"PUT",body:file});
+      state.results=await request(`/versions/${state.vid}/experiments`);
+      state.analysisId=saved.id;
+      state.scrollTarget="#analysis-picker";
+      return saved.reused?"该文件和分析参数已保存，已打开原记录。":"分析已保存到执行版本，请复核并填写判断。";
+    },
     "feedback-form":async()=>{
-      await json(`/versions/${state.vid}/feedback`,"POST",{...data,issue_id:data.issue_id||null});
+      await json(`/versions/${state.vid}/feedback`,"POST",{...data,experiment_id:data.experiment_id||null,issue_id:data.issue_id||null});
       state.feedback=await request(`/versions/${state.vid}/feedback`);
       return "实验结果已保存到当前版本。";
     },
@@ -890,21 +928,47 @@ document.addEventListener("submit",event=>{
   if (handlers[id]) {event.preventDefault();busy(handlers[id]);}
 });
 
-setInterval(async()=>{
-  if (state.busy || !["queued","running"].includes(state.run?.status)) return;
-  const rid=state.run.id;
-  try {
-    const refreshed=await request("/runs/"+rid);
-    if (state.busy || state.run?.id!==rid) return;
-    const changed=JSON.stringify(state.run.steps)!==JSON.stringify(refreshed.steps) || state.run.issues.length!==refreshed.issues.length;
-    state.run=refreshed;
-    if (!changed || state.preview || (state.page==="audit" && state.stage==="plan")) return;
-    if (state.page==="report") await loadReport();
-    if (["dashboard","audit","report","graph"].includes(state.page)) render();
-  } catch {
-    // Keep the last visible report during a transient connection error.
+let stream=null, watching=null, pendingEvent=false, updating=false, timer=null;
+function watchRun() {
+  const rid=["queued","running"].includes(state.run?.status)?state.run.id:null;
+  if (watching===rid) return;
+  stream?.close();
+  clearInterval(timer);
+  watching=rid;
+  stream=null;
+  if (!rid) return;
+  const refresh=async()=>{
+    if (watching!==rid || state.run?.id!==rid) return;
+    if (state.busy || updating) { pendingEvent=true; return; }
+    updating=true;
+    try {
+      const refreshed=await request("/runs/"+rid);
+      if (state.busy) { pendingEvent=true; return; }
+      if (state.run?.id!==rid) return;
+      const changed=JSON.stringify(state.run.steps)!==JSON.stringify(refreshed.steps);
+      state.run=refreshed;
+      watchRun();
+      if (!changed || state.preview || state.editDecision || (state.page==="audit" && state.stage==="plan")) return;
+      if (state.page==="report") await loadReport();
+      if (["dashboard","audit","report","graph"].includes(state.page)) render();
+    } catch { /* Retry on next event or heartbeat. */ }
+    finally { updating=false; }
+  };
+  if (window.EventSource) {
+    stream=new EventSource("/api/runs/"+rid+"/events");
+    stream.onmessage=event=>{
+      if (watching===rid && JSON.parse(event.data).done) stream?.close();
+      refresh();
+    };
+    stream.onerror=()=>{ if (watching===rid) refresh(); };
   }
-},1000);
+  let ticks=0;
+  timer=setInterval(()=>{
+    if (pendingEvent || !stream || stream.readyState!==1 || ++ticks%15===0) {
+      pendingEvent=false; refresh();
+    }
+  },1000);
+}
 
 function showProjectFiles(input) {
   const list=$("project-file-list");

@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import os
 from contextlib import asynccontextmanager
@@ -5,10 +6,11 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from threading import Lock
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from .deepseek import CLOUD_MODEL, ProviderError, api_key, check_connection
 from .rules import RULE_MODEL
+from . import experiments
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -20,7 +22,7 @@ from .knowledge import import_references
 from .local_models import REVIEW_MODELS, download_progress, installed_models, model_tag
 from .review import LocalReviewer, Worker, add_run, existing_run, run_view
 from .vector_rag import RagUnavailable, VectorRAG, review_query
-from .store import Store, add_document, add_project, add_version, decode, encode, get_version, key, utc
+from .store import configured_store, add_document, add_project, add_version, decode, encode, get_version, key, utc
 
 
 def require(value, message="记录不存在"):
@@ -121,16 +123,21 @@ def make_report(run, versions, feedback):
         lines.extend([f"- v{item['number']} · {value['metric']} · 观察值 {value['observed']} · {outcome}",
                       f"  - 预期 {value['expected'] or '未填写'}",
                       f"  - 记录 {value['note']}"])
+        if value.get("experiment_id"):
+            lines.append("  - 关联实验 "+value["experiment_id"][:8])
         if value["issue_id"]:
             lines.append("  - 关联风险 " + value["issue_id"])
     return "\n".join(lines) + "\n"
 
 
 def create_app(db_path=None, provider=None, rag=None):
-    store = Store(Path(db_path or os.environ.get("HYPOTHESISLAB_DB", "data/hypothesislab.sqlite3")))
+    store = configured_store(db_path)
     provider = provider or LocalReviewer()
     rag = rag or VectorRAG()
     downloads = Lock()
+    external_queue = db_path is None and bool(os.getenv("HYPOTHESISLAB_BROKER"))
+    if external_queue and store.backend != "postgres":
+        raise RuntimeError("独立任务进程需要 HYPOTHESISLAB_DATABASE_DSN")
 
     def model_choices():
         return {"embedding": rag.model, "review": provider.model}
@@ -154,7 +161,11 @@ def create_app(db_path=None, provider=None, rag=None):
     @asynccontextmanager
     async def lifespan(app):
         store.initialize()
-        worker = Worker(store, provider)
+        if external_queue:
+            from .jobs import Dispatcher
+            worker = Dispatcher(store)
+        else:
+            worker = Worker(store, provider)
         app.state.worker = worker
         worker.thread.start()
         try:
@@ -162,9 +173,11 @@ def create_app(db_path=None, provider=None, rag=None):
         finally:
             worker.stop.set()
             worker.wakeup.set()
-            worker.thread.join(timeout=1)
+            worker.thread.join(timeout=3)
+            store.close()
 
     app = FastAPI(title="HypothesisLab", lifespan=lifespan)
+    app.include_router(experiments.routes(store))
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
     static = Path(__file__).with_name("static")
     app.mount("/assets", StaticFiles(directory=static), name="assets")
@@ -184,7 +197,7 @@ def create_app(db_path=None, provider=None, rag=None):
     def health():
         with store.connect() as db:
             db.execute("SELECT 1").fetchone()
-        return {"status":"ok", "storage":store.backend}
+        return {"status":"ok", "storage":store.backend, "queue":"celery" if external_queue else "thread"}
 
     @app.get("/", include_in_schema=False)
     def home():
@@ -343,6 +356,38 @@ def create_app(db_path=None, provider=None, rag=None):
         with store.connect() as db:
             return require(run_view(db, rid))
 
+    def progress(rid):
+        with store.connect() as db:
+            rows = db.execute("SELECT dimension,status,attempts FROM steps WHERE run_id=? ORDER BY rowid",
+                              (rid,)).fetchall()
+        if not rows:
+            raise HTTPException(404, "审查不存在")
+        return {"run": rid, "steps": [dict(r) for r in rows],
+                "done": all(r["status"] in {"failed", "completed"} for r in rows)}
+
+    @app.get("/api/runs/{rid}/events")
+    async def events(rid: str, request: Request):
+        initial = await run_in_threadpool(progress, rid)
+
+        async def watch():
+            previous = None
+            snapshot = initial
+            ticks = 0
+            while not await request.is_disconnected():
+                if previous != snapshot:
+                    yield "data: " + encode(snapshot) + "\n\n"
+                    if snapshot["done"]:
+                        break
+                    previous = snapshot
+                elif ticks % 30 == 0:
+                    yield ": ping\n\n"
+                ticks += 1
+                await asyncio.sleep(.5)
+                snapshot = await run_in_threadpool(progress, rid)
+
+        return StreamingResponse(watch(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
     @app.post("/api/runs/{rid}/retry/{dimension}", status_code=202)
     def retry(rid: str, dimension: str, request: Request, body: RetryIn | None = None):
         with store.connect() as db:
@@ -405,16 +450,33 @@ def create_app(db_path=None, provider=None, rag=None):
                 raise HTTPException(404, "版本不属于此项目")
             return {"before": a, "after": b, "changes": diff(a["content"], b["content"])}
 
+    def preindex(pid):
+        if (not isinstance(rag, VectorRAG) or not rag.dsn
+                or model_tag(rag.model) not in (installed_models() or set())):
+            return
+        from .indexing import prepare
+        if external_queue:
+            from .jobs import index_project
+            try:
+                index_project.apply_async(args=[pid], retry=False, expires=1800)
+            except Exception:
+                # A subsequent search also repairs any missing index entries.
+                return
+        else:
+            prepare(store, rag, pid)
+
     @app.post("/api/projects/{pid}/documents", status_code=201)
-    def create_document(pid: str, body: DocumentIn):
+    def create_document(pid: str, body: DocumentIn, background: BackgroundTasks):
         digest = hashlib.sha256(body.content.encode()).hexdigest()
         chunks = chunk_text([("正文", body.content)])
         with store.connect(write=True) as db:
             project_row(db, pid)
-            return {"id": add_document(db, pid, body.name, "text", body.url, digest, chunks)}
+            did = add_document(db, pid, body.name, "text", body.url, digest, chunks)
+        background.add_task(preindex, pid)
+        return {"id": did}
 
     @app.put("/api/projects/{pid}/upload", status_code=201)
-    async def upload(pid: str, request: Request, name: str):
+    async def upload(pid: str, request: Request, name: str, background: BackgroundTasks):
         if request.headers.get("content-type") != "application/octet-stream":
             raise HTTPException(415, "请从资料库上传文件")
         data = bytearray()
@@ -434,13 +496,16 @@ def create_app(db_path=None, provider=None, rag=None):
             project_row(db, pid)
             existing = db.execute("SELECT id FROM documents WHERE project_id=? AND name=? AND digest=?",
                                   (pid, docname, digest)).fetchone()
-            return {"id": existing["id"] if existing else add_document(db, pid, docname, kind, "", digest, chunks)}
+            did = existing["id"] if existing else add_document(db, pid, docname, kind, "", digest, chunks)
+        background.add_task(preindex, pid)
+        return {"id": did}
 
     @app.post("/api/projects/{pid}/knowledge", status_code=201)
-    def add_knowledge(pid: str):
+    def add_knowledge(pid: str, background: BackgroundTasks):
         with store.connect(write=True) as db:
             project_row(db, pid)
             added = import_references(db, pid)
+        background.add_task(preindex, pid)
         return {"added": len(added)}
 
     @app.post("/api/projects/{pid}/search")
@@ -486,6 +551,9 @@ def create_app(db_path=None, provider=None, rag=None):
     def add_feedback(vid: str, body: FeedbackIn):
         with store.connect(write=True) as db:
             version = require(get_version(db, vid))
+            if body.experiment_id and not db.execute(
+                "SELECT 1 FROM experiments WHERE id=? AND version_id=?", (body.experiment_id, vid)).fetchone():
+                raise HTTPException(422, "只能关联当前版本的实验分析")
             if body.issue_id:
                 runs = {row["id"] for row in db.execute("SELECT id FROM runs WHERE version_id=?", (vid,))}
                 if version["source_run"]:
@@ -506,7 +574,8 @@ def create_app(db_path=None, provider=None, rag=None):
             feedback = [decode(r, "data") for r in db.execute("""SELECT f.*,v.number FROM feedback f
                 JOIN versions v ON v.id=f.version_id WHERE v.id=? OR v.source_run=? ORDER BY v.number,f.rowid""",
                 (run["version_id"], rid))]
-            return Response(make_report(run, revisions, feedback), media_type="text/markdown",
+            results = experiments.records(db, run["version_id"], rid)
+            return Response(make_report(run, revisions, feedback)+experiments.report_section(results), media_type="text/markdown",
                             headers={"Content-Disposition": f'attachment; filename="hypothesislab-{rid}.md"'})
 
     return app

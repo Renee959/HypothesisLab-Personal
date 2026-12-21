@@ -561,3 +561,13 @@ dialog::backdrop {background:rgb(13 27 49 / 32%)}
 .cloud-scope { margin: 12px 0; padding: 12px 16px; border-left: 3px solid #4274bb; background: rgba(73,134,208,.075); }
 .cloud-scope label { display: flex; align-items: baseline; gap: 8px; cursor: pointer; }
 .cloud-scope input[type=checkbox] { width: auto; min-height: 0; flex: none; }
+
+.analysis-strip,.analysis-plots {display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr));margin:18px 0;color:var(--muted)}
+.analysis-strip {padding:14px;background:var(--surface);font-variant-numeric:tabular-nums}
+.analysis-strip strong {display:block;font-size:1.08rem;color:var(--ink)}
+.analysis-plots {grid-template-columns:1fr 1fr}
+.analysis-plots>div {min-width:0}
+#points-graph,#means-graph {height:230px}
+#file-summary:empty {display:none}
+#file-summary {overflow-wrap:anywhere}
+@media(max-width:720px){.analysis-strip,.analysis-plots {grid-template-columns:1fr}}

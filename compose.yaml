@@ -5,15 +5,19 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:8000:8000"
-    environment:
+    environment: &runtime
       HL_COMPOSE: "1"
       DEEPSEEK_API_KEY: "${DEEPSEEK_API_KEY:-}"
       HYPOTHESISLAB_DB: /srv/data/hypothesislab.sqlite3
       HYPOTHESISLAB_OLLAMA_URL: http://ollama:11434
-      HYPOTHESISLAB_VECTOR_DSN: "postgresql://hypothesislab:${HYPOTHESISLAB_PG_PASSWORD:?Run python init_env.py first}@postgres:5432/hypothesislab"
+      HYPOTHESISLAB_BROKER: redis://redis:6379/0
+      HYPOTHESISLAB_DATABASE_DSN: &database "postgresql://hypothesislab:${HYPOTHESISLAB_PG_PASSWORD:?Run python init_env.py first}@postgres:5432/hypothesislab"
+      HYPOTHESISLAB_VECTOR_DSN: *database
     volumes:
       - workspace:/srv/data
-    depends_on:
+    depends_on: &services
+      redis:
+        condition: service_healthy
       postgres:
         condition: service_healthy
       ollama:
@@ -23,6 +27,20 @@ services:
       interval: 20s
       timeout: 5s
       retries: 5
+  worker:
+    build: .
+    restart: unless-stopped
+    command: ["python", "-m", "celery", "-A", "app.jobs:queue", "worker", "--loglevel=WARNING", "--concurrency=2"]
+    environment: *runtime
+    depends_on: *services
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
   postgres:
     image: pgvector/pgvector:pg17
     restart: unless-stopped

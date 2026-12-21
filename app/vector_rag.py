@@ -99,6 +99,8 @@ class VectorRAG:
                                ON CONFLICT (project_id,chunk_id,model) DO NOTHING""",
                             [(project_id, chunk_id, self.model, vector) for chunk_id, vector in zip(batch, vectors)],
                         )
+                if not queries:
+                    return {}
                 vectors = self.embed(list(queries.values()))
                 results = {}
                 for (name, query), vector in zip(queries.items(), vectors):

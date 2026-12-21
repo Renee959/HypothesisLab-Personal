@@ -225,6 +225,11 @@ class Worker:
     def claim(self):
         now = int(time.time())
         with self.store.connect(write=True) as db:
+            # After a crash a cloud request may already have been billed.
+            db.execute("""UPDATE steps SET status='failed',error=?,claim=NULL,lease=NULL
+                          WHERE status='running' AND lease<? AND run_id IN
+                          (SELECT id FROM runs WHERE model=?)""",
+                       ("云端请求状态未知，请确认后手动重试", now, CLOUD_MODEL))
             item = db.execute("""
                 SELECT s.*, r.model, v.content FROM steps s JOIN runs r ON r.id=s.run_id
                 JOIN versions v ON v.id=r.version_id

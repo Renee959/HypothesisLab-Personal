@@ -2,6 +2,16 @@
 
 在个人电脑上用浏览器审查实验方案。FastAPI 提供中文网页和本地接口，项目、资料片段、方案版本、审查记录和实验反馈存放在部署机器上。首次使用可以直接做规则预审，不需要模型、云端密钥或 Windows 运行器。
 
+## 已准备好本地组件的 Windows 工作区
+
+如果本机已有 `.local/pginstall` 和 `.local/ollama`，在仓库根目录使用以下命令。脚本启动本机 PostgreSQL、pgvector、Ollama 以及 FastAPI，审查任务由内置线程执行。浏览器打开 [个人工作台](http://127.0.0.1:8000/)，右上角选择已安装的 Qwen。按 Ctrl+C 关闭。本机组件、密码和模型不随 Git 分发。新克隆请按下面的快速启动或 Compose 方式部署。
+
+```powershell
+.\.venv\Scripts\python.exe run_personal.py
+```
+
+传入 `--check` 只检查服务、模型清单和数据库，随后停止。独立工作区存放在 `.local/workspace`，与基础模式和 Compose 的数据分开。停止后备份整个工作区，包括数据库口令。请勿将 .local 目录上传到 GitHub。
+
 ## 快速启动
 
 在仓库根目录用 PowerShell 执行以下命令。已验证的 Python 版本为 3.12。
@@ -26,7 +36,7 @@ python -m venv .venv
 无需安装 Ollama 或向量库。密钥仅供后端读取，使用 [DeepSeek 官方 API](https://api-docs.deepseek.com/zh-cn/) 的 `deepseek-flash` 与 [JSON 输出](https://api-docs.deepseek.com/zh-cn/guides/json_mode/)。本地模式仍为初始选项。
 
 1. 在 [DeepSeek 控制台](https://platform.deepseek.com/api_keys) 创建密钥。在仓库根目录打开交互式终端，运行 `python configure_deepseek.py`，按提示粘贴密钥并回车。输入隐藏。脚本更新 Git 忽略的 .env 文件，保留已有数据库密码。勿把密钥写进源代码、命令参数或截图。
-2. 原生部署直接读取 .env，进程环境变量 `DEEPSEEK_API_KEY` 优先。Compose 部署更换密钥后执行 `docker compose up -d --build --force-recreate web`。勿对外分享渲染后的 Compose 配置。
+2. 原生部署直接读取 .env，进程环境变量 `DEEPSEEK_API_KEY` 优先。Compose 部署更换密钥后执行 `docker compose up -d --build --force-recreate web worker`。勿对外分享渲染后的 Compose 配置。
 3. 在网页右上角的模型面板点击「检测连接」。该操作仅查询官方模型列表。显示密钥已配置只代表读到了配置。401 表示鉴权未通过，请核实密钥和环境变量。402 表示余额不足，429 表示请求受限。
 4. 选择「DeepSeek 云端」并保存方案。启动前确认发送范围。每轮审查先验证连接，再按方法、数据、指标和复现分别请求模型。推理和手动重试均可能产生费用。失败时可单独重试，或另建本地审查。
 
@@ -41,9 +51,23 @@ python -m venv .venv
 | 仅用本地模型审查方案 | 本机启动 Ollama，下载 Qwen2.5 1.5B、3B、7B 中的一款 |
 | 语义检索、结合资料的模型审查 | 启动 Ollama，安装 BGE-M3 并连接支持 pgvector 的 PostgreSQL。模型审查还需 Qwen |
 
-可在网页模型面板按需下载。首次下载需要网络和足够的磁盘空间。未连接 Ollama 时仍可使用默认规则。资料库可加入内置科研资料，向量索引在首次需要检索时生成。若已选 Qwen 且项目有资料，请先配置完整检索环境。未配置时可主动切回规则预审。
+可在网页模型面板按需下载。首次下载需要网络和足够的磁盘空间。未连接 Ollama 时仍可使用默认规则。资料库可加入内置科研资料，配置完成后，导入资料会在后台构建向量索引，检索时补齐缺失的片段。若已选 Qwen 且项目有资料，请先配置完整检索环境。未配置时可主动切回规则预审。
 
 原生启动时 Ollama 默认地址为 `http://127.0.0.1:11434`。如已有 PostgreSQL，在启动服务的终端设置 `HYPOTHESISLAB_VECTOR_DSN` 指向个人专用数据库，预先安装并启用 vector 扩展或授予相应初始化权限。向量连接由进程环境变量提供。
+
+## 分析实验数据
+
+进入「实验探索与反馈」，确认执行的方案版本。下载[配对数据样表](app/static/example.csv)，在导入区选择文件。检查预览中的编号及分组，选择指标、实验设计、取值类型、预期方向和失败处理方式，再点击「分析并保存」。支持 CSV 和单表 XLSX，文件上限 4 MiB、20,000 行。公式需先转换为值，带前导零的编号请在 Excel 中设为文本。
+
+| 格式 | 字段 |
+| --- | --- |
+| 配对宽表 | `unit_id,A,B`，可加 `replicate_id,metric,status` |
+| 通用长表 | `unit_id,arm,replicate_id,metric,value,status`。必填列为 `unit_id,arm,value`，arm 取 A 或 B |
+| 中文表头 | 支持「单位编号、组别、重复编号、指标、数值、状态」或「单位编号、对照组、实验组」 |
+
+A 为对照，B 为实验。失败行标记 `failed`，正常行填 `ok`。默认拒绝存在失败的记录，明确选择按零计分后才纳入。相同单位同组多次运行先取均值。重复键、缺少配对或独立组编号重叠会阻止计算。相同版本、文件哈希与参数的重复提交复用原记录。
+
+页面显示分组汇总、B−A、95% 区间、双侧检验、均值图和分布图。点击「带入反馈并人工判断」，选择支持、反驳或暂不确定。报告将保留该版本的假设、分析 ID、样本量、软件版本及判断。样表为合成数据，12 对观测的均值差为 32/12。详见[分析与部署说明](docs/operations.md)。
 
 ## 可选的 Docker Compose 部署
 
@@ -68,8 +92,8 @@ docker compose exec ollama ollama pull qwen2.5:3b
 
 - 单人使用，无多用户鉴权。仅监听本机回环端口，请勿直接公开到局域网或公网。工作台与接口同源，不需要连接公开演示站点。云端审查由用户选择并确认，规则和本地模型路径不调用 DeepSeek。
 - 原生项目库默认为 `data/hypothesislab.sqlite3`，可用 `HYPOTHESISLAB_DB` 指定路径。程序保存解析后的片段，请自行保管原件。先停止服务再备份数据目录。
-- Compose 分别用 workspace、vectors、models 卷持久化项目库、PostgreSQL 向量索引与模型。两种启动方式的数据默认独立。切换部署方式不会自动迁移项目。
-- 首版使用进程内后台线程执行审查，网页轮询状态。请保持单个服务进程。PostgreSQL 当前仅负责向量索引。主库迁移、独立任务进程、SSE 与统计分析属于[后续技术设计](docs/architecture.md)。
+- Compose 使用 PostgreSQL 作为业务主库，vectors 卷现在同时保存业务记录和向量索引。models 卷保存模型。旧 workspace 卷保留为迁移来源。两种方式默认数据独立，已有 SQLite 需按[迁移步骤](docs/operations.md)导入。
+- 原生默认后台线程，Compose 使用 Celery + Redis。审查通过 SSE 刷新状态，断流时自动查询快照。请运行一个 Web 实例。完整[技术设计](docs/architecture.md)中还包含长期规划。
 
 ## 验证
 

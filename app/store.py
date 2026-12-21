@@ -1,4 +1,5 @@
 import json
+import os
 import sqlite3
 import uuid
 from contextlib import contextmanager
@@ -44,6 +45,11 @@ CREATE TABLE IF NOT EXISTS decisions (
     action TEXT NOT NULL, note TEXT NOT NULL, replacement TEXT NOT NULL,
     proposal_id TEXT, updated TEXT NOT NULL, PRIMARY KEY(run_id,issue_id)
 );
+CREATE TABLE IF NOT EXISTS experiments (
+    id TEXT PRIMARY KEY, version_id TEXT NOT NULL REFERENCES versions(id),
+    digest TEXT NOT NULL, params TEXT NOT NULL, name TEXT NOT NULL, content TEXT NOT NULL,
+    summary TEXT NOT NULL, created TEXT NOT NULL, UNIQUE(version_id,digest,params)
+);
 CREATE TABLE IF NOT EXISTS feedback (
     id TEXT PRIMARY KEY, version_id TEXT NOT NULL REFERENCES versions(id),
     issue_id TEXT, data TEXT NOT NULL, created TEXT NOT NULL
@@ -74,6 +80,9 @@ def decode(row, *columns):
 
 class Store:
     backend = "sqlite"
+
+    def close(self):
+        pass
 
     def __init__(self, path: Path):
         self.path = path
@@ -116,7 +125,7 @@ def add_project(db, title, description="", objective=""):
 
 def add_version(db, pid, parent_id, content, changes=None, run_id=None, fingerprint=None):
     vid = key()
-    number = db.execute("SELECT COALESCE(MAX(number),0)+1 FROM versions WHERE project_id=?", (pid,)).fetchone()[0]
+    number = db.execute("SELECT COALESCE(MAX(number),0)+1 AS next_number FROM versions WHERE project_id=?", (pid,)).fetchone()["next_number"]
     db.execute("INSERT INTO versions VALUES (?,?,?,?,?,?,?,?,?)",
                (vid, pid, parent_id, run_id, fingerprint, number, encode(content), encode(changes or []), utc()))
     return get_version(db, vid)
@@ -131,3 +140,55 @@ def add_document(db, pid, name, kind, url, digest, chunks):
     db.execute("INSERT INTO documents VALUES (?,?,?,?,?,?,?)", (did, pid, name, kind, url, digest, utc()))
     db.executemany("INSERT INTO chunks VALUES (?,?,?,?)", [(key(), did, loc, text) for loc, text in chunks])
     return did
+
+
+class PostgresSession:
+    """Translate positional placeholders only for the fixed, internal SQL templates."""
+    def __init__(self, conn):
+        self.conn = conn
+
+    def execute(self, sql, args=()):
+        return self.conn.execute(sql.replace("?", "%s"), args or None)
+
+    def executemany(self, sql, rows):
+        with self.conn.cursor() as cur:
+            cur.executemany(sql.replace("?", "%s"), rows)
+
+
+class PostgresStore:
+    backend = "postgres"
+
+    def __init__(self, dsn):
+        from psycopg.rows import dict_row
+        from psycopg_pool import ConnectionPool
+
+        self.pool = ConnectionPool(dsn, min_size=1, max_size=6, timeout=12, open=False,
+                                   kwargs={"row_factory": dict_row, "connect_timeout": 5})
+
+    @contextmanager
+    def connect(self, write=False):
+        with self.pool.connection() as con, con.transaction():
+            if write:
+                # One personal workspace. Keep write sections short, never run inference here.
+                con.execute("SELECT pg_advisory_xact_lock(722154033)")
+            yield PostgresSession(con)
+
+    def initialize(self):
+        self.pool.open(wait=True, timeout=15)
+        with self.connect(write=True) as db:
+            for statement in SCHEMA.split(";"):
+                if not statement.strip():
+                    continue
+                # Stable insert ordering matching SQLite's implicit rowid.
+                ddl = statement.rstrip().removesuffix(")") + ", rowid BIGSERIAL UNIQUE)"
+                db.execute(ddl)
+
+    def close(self):
+        self.pool.close()
+
+
+def configured_store(path=None):
+    dsn = os.getenv("HYPOTHESISLAB_DATABASE_DSN")
+    if dsn and path is None:
+        return PostgresStore(dsn)
+    return Store(Path(path or os.getenv("HYPOTHESISLAB_DB", "data/hypothesislab.sqlite3")))

@@ -100,6 +100,7 @@ class DocumentIn(Input):
 
 
 class FeedbackIn(Input):
+    experiment_id: str | None = Field(default=None, max_length=64)
     metric: str = Field(min_length=1, max_length=100)
     observed: str = Field(min_length=1, max_length=250)
     expected: str = Field(default="", max_length=250)
