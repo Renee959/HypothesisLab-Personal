@@ -7,8 +7,11 @@ import tempfile
 from pathlib import Path
 
 
-def configure(path, key, *, bupt=False, model="deepseek-flash"):
-    from app.deepseek import BUPT_URL, valid_model_name
+def configure(path, key, *, bupt=False, model=None):
+    from app.deepseek import BUPT_DEFAULT_MODEL, BUPT_URL, valid_model_name
+
+    if model is None:
+        model = BUPT_DEFAULT_MODEL
 
     if not valid_model_name(model):
         raise ValueError("请使用网关列出的模型 ID。")
@@ -88,7 +91,7 @@ if __name__ == "__main__":
             Path(__file__).resolve().with_name(".env"),
             key,
             bupt=args.bupt,
-            model=args.model or "deepseek-flash",
+            model=args.model,
         )
     except ValueError as error:
         raise SystemExit(str(error)) from None

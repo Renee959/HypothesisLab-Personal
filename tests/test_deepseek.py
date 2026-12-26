@@ -177,12 +177,54 @@ class CloudTests(unittest.TestCase):
             complete("test", [], {}, model="bupt/test-flash")
         self.assertEqual(len(seen), 5)
 
+    @patch("app.deepseek.httpx.request")
+    def test_campus_flash_completion(self, http):
+        with patch.dict(os.environ, DEEPSEEK_BASE_URL=BUPT_URL, BUPT_API_KEY="campus-token",
+                        BUPT_MODEL="deepseek-v4.1-flash-1214"):
+            http.return_value = httpx.Response(200, json={"choices":[{"finish_reason":"length",
+                "message":{"content":'{"findings":['}}]})
+            with self.assertRaisesRegex(ProviderError, "长度上限"):
+                complete("test", [], {})
+            payload = http.call_args.kwargs["json"]
+            self.assertEqual(payload["model"], "deepseek-v4.1-flash-1214")
+            self.assertEqual(payload["thinking"]["type"], "disabled")
+            self.assertEqual(payload["max_tokens"], 6144)
+            self.assertEqual(http.call_args.kwargs["timeout"].read, 225)
+            http.assert_called_once()
+
+    @patch("app.deepseek.httpx.request")
+    def test_smoke_retries_only_one_timeout_when_requested(self, http):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from live_deepseek import smoke
+
+        calls = []
+        def respond(method, url, **kw):
+            if method == "GET":
+                return httpx.Response(200, json={"data": [{"id": CLOUD_MODEL}]})
+            calls.append(kw["json"])
+            if len(calls) == 2:
+                raise httpx.ReadTimeout("timeout")
+            return httpx.Response(200, json={"choices": [
+                {"finish_reason":"stop", "message":{"content":'{"findings":[]}'}}]})
+
+        http.side_effect = respond
+        with redirect_stdout(StringIO()):
+            smoke(self.client, retry_once=True)
+        self.assertEqual(len(calls), 5)
+        self.assertEqual(calls[1], calls[-1])
+        calls.clear()
+        with redirect_stdout(StringIO()), self.assertRaises(SystemExit):
+            smoke(self.client)
+        self.assertEqual(len(calls), 4)
+
     def test_switching_keeps_separate_credentials(self):
         path = self.path / ".env"
         configure(path, "sk-official")
         configure(path, "sk-campus", bupt=True)
         content = path.read_text("utf8")
         self.assertIn("BUPT_API_KEY=sk-campus", content)
+        self.assertIn("BUPT_MODEL=deepseek-v4.1-flash-1214", content)
         self.assertIn("DEEPSEEK_API_KEY=sk-official", content)
         self.assertIn("DEEPSEEK_BASE_URL="+BUPT_URL, content)
         configure(path, "sk-new")

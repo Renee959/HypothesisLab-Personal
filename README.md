@@ -48,7 +48,7 @@ python -m venv .venv
 | 北邮网关 `https://myai.bupt.edu.cn/llm-gw/v1` | `python configure_deepseek.py --bupt` | `BUPT_API_KEY` |
 | DeepSeek 官方 | `python configure_deepseek.py` | `DEEPSEEK_API_KEY` |
 
-1. 在项目目录运行相应命令，通过隐藏输入录入密钥。命令更新 Git 忽略的 .env 文件，保留已有的数据库密码和另一服务的凭据。北邮模式会设置 `DEEPSEEK_BASE_URL`，默认请求 `deepseek-flash`。若校方给出的 ID 不同，使用 `python configure_deepseek.py --bupt --model 模型ID`。进程环境变量优先。Compose 部署更新后执行 `docker compose up -d --build --force-recreate web worker`。
+1. 在项目目录运行相应命令，通过隐藏输入录入密钥。命令更新 Git 忽略的 .env 文件，保留已有的数据库密码和另一服务的凭据。北邮模式会设置 `DEEPSEEK_BASE_URL`，默认请求 `deepseek-v4.1-flash-1214`。若校方给出的 ID 不同，使用 `python configure_deepseek.py --bupt --model 模型ID`。进程环境变量优先。Compose 部署更新后执行 `docker compose up -d --build --force-recreate web worker`。
 2. 运行 `python configure_deepseek.py --check` 或在模型面板点击「检测连接」。该操作只请求当前服务的 `/models`。401 表示当前请求未通过鉴权，身份验证通过后才能核对服务实际列出的模型。不可将密钥、网关原始错误信息或展开的 Compose 配置发给他人。
 3. 选择模型并保存方案。北邮模式在本地记录中使用 `bupt/` 前缀区分来源，向 `/chat/completions` 发请求时去掉此前缀。核对服务名称与发送范围后再确认，项目检索片段默认不发送。四个视角分别请求模型，重试也可能消耗额度。切换服务或模型后，需创建新审查。
 4. 北邮模式只汇总实际返回的 token 数，不按官方单价估算费用。审查额度以校方记录为准。
@@ -119,3 +119,5 @@ docker compose exec ollama ollama pull qwen2.5:3b
 ### 可选的真实 DeepSeek 测试
 
 运行 `python tests/live_deepseek.py --confirm-billable`（需使用安装好依赖的 Python 解释器）。脚本创建临时项目，只发送脚本中合成的分类方案，分别调用四个视角，检查报告后清理临时数据。鉴权失败时停止。默认单元测试不会发起付费请求。
+
+实测脚本只在显式追加 `--retry-one-timeout` 时，才会对唯一超时的视角再发起一次请求，额外消耗额度。正常网页审查始终保留人工确认重试。北邮 Flash 请求的输出预算为 6,144 tokens，单次读取超时 225 秒。服务响应超时后可能仍有计费，先查看网关记录再决定是否重试。

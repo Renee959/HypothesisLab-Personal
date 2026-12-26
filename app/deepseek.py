@@ -15,6 +15,7 @@ CLOUD_MODEL = "deepseek-flash"
 BASE_URL = "https://api.deepseek.com"
 BUPT_URL = "https://myai.bupt.edu.cn/llm-gw/v1"
 BUPT_PREFIX = "bupt/"
+BUPT_DEFAULT_MODEL = "deepseek-v4.1-flash-1214"
 
 
 class ProviderError(Exception):
@@ -53,7 +54,7 @@ def selected_model():
     if url == BASE_URL:
         return CLOUD_MODEL
     if url == BUPT_URL:
-        model = setting("BUPT_MODEL", CLOUD_MODEL)
+        model = setting("BUPT_MODEL", BUPT_DEFAULT_MODEL)
         if valid_model_name(model):
             return BUPT_PREFIX + model
     return "bupt/unconfigured"
@@ -89,7 +90,7 @@ def _call(path, payload=None, *, model=None):
             url + path,
             headers={"Authorization": "Bearer " + token},
             json=payload,
-            timeout=httpx.Timeout(120 if payload else 30, connect=10),
+            timeout=httpx.Timeout((225 if bupt else 120) if payload else 30, connect=10),
             trust_env=False,
             follow_redirects=False,
         )
@@ -157,10 +158,15 @@ def complete(instruction, sources, schema, *, model=None):
     }
     bupt = model.startswith(BUPT_PREFIX)
     if bupt:
-        payload.pop("thinking")
+        # Campus deployments can count reasoning tokens toward the completion limit.
+        payload["max_tokens"] = 6144
+        if model != BUPT_PREFIX + BUPT_DEFAULT_MODEL:
+            payload.pop("thinking")
     response = counted(_call("/chat/completions", payload, model=model), cloud=True, gateway=bupt)
     try:
         choice = response["choices"][0]
+        if choice["finish_reason"] == "length":
+            raise ProviderError("云端输出达到长度上限，结果未写入，请精简方案后重新审查")
         if choice["finish_reason"] != "stop":
             raise ProviderError("DeepSeek 未完整返回结果，可重试此视角")
         data = json.loads(choice["message"]["content"])
