@@ -41,12 +41,17 @@ python -m venv .venv
 
 ## 使用 DeepSeek 云端审查
 
-无需安装 Ollama 或向量库。密钥仅供后端读取，使用 [DeepSeek 官方 API](https://api-docs.deepseek.com/zh-cn/) 的 `deepseek-flash` 与 [JSON 输出](https://api-docs.deepseek.com/zh-cn/guides/json_mode/)。本地模式仍为初始选项。
+本地规则仍是默认审查方式。使用云端时，工作台只在后端读取凭据。请使用对应服务签发的令牌，两个服务不会互相重试。
 
-1. 在 [DeepSeek 控制台](https://platform.deepseek.com/api_keys) 创建密钥。在仓库根目录打开交互式终端，运行 `python configure_deepseek.py`，按提示粘贴密钥并回车。输入隐藏。脚本更新 Git 忽略的 .env 文件，保留已有数据库密码。勿把密钥写进源代码、命令参数或截图。
-2. 原生部署直接读取 .env，进程环境变量 `DEEPSEEK_API_KEY` 优先。Compose 部署更换密钥后执行 `docker compose up -d --build --force-recreate web worker`。勿对外分享渲染后的 Compose 配置。
-3. 在网页右上角的模型面板点击「检测连接」。该操作仅查询官方模型列表。显示密钥已配置只代表读到了配置。401 表示鉴权未通过，请核实密钥和环境变量。402 表示余额不足，429 表示请求受限。
-4. 选择「DeepSeek 云端」并保存方案。启动前确认发送范围。每轮审查先验证连接，再按方法、数据、指标和复现分别请求模型。推理和手动重试均可能产生费用。失败时可单独重试，或另建本地审查。
+| 服务 | 配置命令 | 服务端凭据 |
+| --- | --- | --- |
+| 北邮网关 `https://myai.bupt.edu.cn/llm-gw/v1` | `python configure_deepseek.py --bupt` | `BUPT_API_KEY` |
+| DeepSeek 官方 | `python configure_deepseek.py` | `DEEPSEEK_API_KEY` |
+
+1. 在项目目录运行相应命令，通过隐藏输入录入密钥。命令更新 Git 忽略的 .env 文件，保留已有的数据库密码和另一服务的凭据。北邮模式会设置 `DEEPSEEK_BASE_URL`，默认请求 `deepseek-flash`。若校方给出的 ID 不同，使用 `python configure_deepseek.py --bupt --model 模型ID`。进程环境变量优先。Compose 部署更新后执行 `docker compose up -d --build --force-recreate web worker`。
+2. 运行 `python configure_deepseek.py --check` 或在模型面板点击「检测连接」。该操作只请求当前服务的 `/models`。401 表示当前请求未通过鉴权，身份验证通过后才能核对服务实际列出的模型。不可将密钥、网关原始错误信息或展开的 Compose 配置发给他人。
+3. 选择模型并保存方案。北邮模式在本地记录中使用 `bupt/` 前缀区分来源，向 `/chat/completions` 发请求时去掉此前缀。核对服务名称与发送范围后再确认，项目检索片段默认不发送。四个视角分别请求模型，重试也可能消耗额度。切换服务或模型后，需创建新审查。
+4. 北邮模式只汇总实际返回的 token 数，不按官方单价估算费用。审查额度以校方记录为准。
 
 **数据范围**　默认仅发送当前版本填写的方案字段，包括用户主动粘贴或填入字段的文件名与摘录。勾选附带检索片段后，系统在本机检索，每个视角另发最多三段及来源编号。不会自动上传原始附件。请先确认拥有外发权限并移除敏感内容。结果由本机检查结构及引文，仍需人工复核。重试沿用原任务保存的快照和片段。
 

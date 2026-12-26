@@ -76,7 +76,7 @@ python -m benchmarks.annotate --pair data/a.csv data/b.csv --results benchmarks/
 
 ## 运维核验
 
-- 在服务端运行 `python configure_deepseek.py --check`，仅查询官方模型列表。进程环境变量优先于 .env。命令只打印配置来源、服务地址、模型名与状态。密钥输入程序会拒绝整段重复粘贴。
-- 计量读取 Ollama 返回的输入和生成计数，或 DeepSeek 返回的 usage。按[官方价格](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)为 deepseek-flash 估算人民币区间，每百万缓存命中输入 0.02 至 0.04 元、未命中输入 1 至 2 元、输出 4 至 8 元。缓存缺失时取全部命中与全部未命中的上下界。固定费率会过时，以实际账单为准。
+- 在服务端运行 `python configure_deepseek.py --check`，仅查询当前服务的模型列表。进程环境变量优先于 .env。命令只打印配置来源、服务地址、模型名与状态。密钥输入程序会拒绝整段重复粘贴。
+- 计量读取 Ollama 返回的输入和生成计数，或 DeepSeek 返回的 usage。按[官方价格](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)仅为官方直连的 deepseek-flash 估算人民币区间，北邮网关仅计用量，每百万缓存命中输入 0.02 至 0.04 元、未命中输入 1 至 2 元、输出 4 至 8 元。缓存缺失时取全部命中与全部未命中的上下界。固定费率会过时，以实际账单为准。
 - 累计用时取各视角每次尝试的最后一个事件时间之和，包含工具等待，不等于并行墙钟时间。账目只覆盖返回计量的审查调用，排除模型下载、向量化和本机硬件。未收到响应的请求可能已产生费用。
 - 在有 Docker Engine、支持 !override 的 Compose 与 Python 测试环境上运行 `python tests/compose_smoke.py`。脚本用独立项目名、空云密钥、临时密码和随机回环端口，核对 Redis、PostgreSQL、Celery、SSE 和实验报告，最后仅清理该临时部署。脚本不下载模型。

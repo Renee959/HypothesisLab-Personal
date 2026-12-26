@@ -8,7 +8,7 @@ from threading import Lock
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
-from .deepseek import CLOUD_MODEL, ProviderError, api_key, check_connection
+from .deepseek import BUPT_PREFIX, ProviderError, api_key, check_connection, is_cloud, selected_model
 from .rules import RULE_MODEL
 from . import experiments
 from fastapi.staticfiles import StaticFiles
@@ -81,14 +81,16 @@ def make_report(run, versions, feedback):
              f"- 方案版本 v{source['number']}", f"- 模型 {run['model']}",
              f"- 审查状态 {status[run['status']]}", f"- 运行时间 {local_time:%Y-%m-%d %H:%M:%S}（UTC+8）", "",
              "## 视角完成情况", ""]
-    if run["model"] == CLOUD_MODEL:
+    if is_cloud(run["model"]):
         lines.insert(4, "- 云端审查范围 " + ("方案及检索片段" if run["has_excerpts"] else "仅当前方案字段"))
     if run.get("usage"):
         u = run["usage"]
-        low, high = u["estimated_cny"]
+        price = u["estimated_cny"]
+        cost = ("北邮网关费用请以校方记录为准。" if run["model"].startswith(BUPT_PREFIX) else
+                f"已计量 API 费用估算 ¥{price[0]:.8f}–{price[1]:.8f}。")
         lines.insert(4, f"- 已计量 {u['metered_calls']} 次，缺少计量 {u['unmetered_calls']} 次，"
                      f"输入 / 输出 {u['input_tokens']} / {u['output_tokens']} tokens，"
-                     f"累计任务用时 {u['work_ms']} ms，已计量 API 费用估算 ¥{low:.8f}–{high:.8f}。"
+                     f"累计任务用时 {u['work_ms']} ms。{cost}"
                      "不含未返回用量的调用与本地硬件成本。")
     if run.get("trace"):
         lines.insert(4, "- 审查策略 " + {"mcp":"MCP 本地取证","tools":"本地工具取证","probe":"四项定向核查","direct":"直接审查"}[run["strategy"]]
@@ -158,7 +160,7 @@ def create_app(db_path=None, provider=None, rag=None):
         return {"embedding": rag.model, "review": provider.model}
 
     def model_ready(model=None):
-        if model == CLOUD_MODEL:
+        if is_cloud(model):
             return isinstance(provider, LocalReviewer) and bool(api_key())
         if model == RULE_MODEL:
             return True
@@ -231,8 +233,10 @@ def create_app(db_path=None, provider=None, rag=None):
         default = provider.model
         if isinstance(provider, LocalReviewer):
             choices.insert(0, dict(name=RULE_MODEL, label="无需模型", size="", ready=True))
-            choices.insert(1, dict(name=CLOUD_MODEL, label="DeepSeek 云端", size="", cloud=True,
-                                   ready=bool(api_key())))
+            cloud_id = selected_model()
+            label = "北邮网关" if cloud_id.startswith(BUPT_PREFIX) else "DeepSeek 官方"
+            choices.insert(1, dict(name=cloud_id, label=label, size="", cloud=True,
+                                   ready=bool(api_key()) and cloud_id != "bupt/unconfigured"))
             default = RULE_MODEL
             ready = True
         vector_ready = bool(getattr(rag, "dsn", None) and local["embedding"]["ready"])
@@ -248,7 +252,9 @@ def create_app(db_path=None, provider=None, rag=None):
         except ProviderError as exc:
             raise HTTPException(503, str(exc)) from None
 
-    def verify_cloud(consent):
+    def verify_cloud(consent, model):
+        if model != selected_model():
+            raise HTTPException(409, "服务地址或模型已切换，请刷新页面并重新发起审查")
         if not consent:
             raise HTTPException(422, "请先确认向 DeepSeek 发送本次审查内容")
         if not isinstance(provider, LocalReviewer):
@@ -340,23 +346,23 @@ def create_app(db_path=None, provider=None, rag=None):
             if rid := existing_run(db, version, body.request_id):
                 return {"id": rid}
             chunks = [] if (body.strategy=="probe" or body.model==RULE_MODEL
-                            or (body.model==CLOUD_MODEL and not body.include_excerpts)) else retrieve(db, version["project_id"])
+                            or (is_cloud(body.model) and not body.include_excerpts)) else retrieve(db, version["project_id"])
         model = body.model or (RULE_MODEL if isinstance(provider, LocalReviewer) else provider.model)
         if body.use_memory and body.strategy not in ("tools", "mcp"):
             raise HTTPException(422, "历史决策仅可用于本地工具取证")
-        if body.strategy in ("tools", "mcp", "probe") and (model in (CLOUD_MODEL, RULE_MODEL)
+        if body.strategy in ("tools", "mcp", "probe") and (is_cloud(model) or model == RULE_MODEL
                                          or not isinstance(provider, LocalReviewer)):
             raise HTTPException(422, "取证与定向核查只支持本机模型")
-        if model == CLOUD_MODEL:
-            verify_cloud(body.cloud_consent)
+        if is_cloud(model):
+            verify_cloud(body.cloud_consent, model)
         elif model != RULE_MODEL and (not provider.supports(model) if isinstance(provider, LocalReviewer) else model != provider.model):
             raise HTTPException(422, "请选择支持的本地审查模型")
         if not model_ready(model):
             raise HTTPException(503, f"请先下载审查模型 {model}")
         queries = {name: review_query(version["content"], name) for name in DIMENSIONS}
-        if model == RULE_MODEL or body.strategy == "probe" or (model == CLOUD_MODEL and not chunks):
+        if model == RULE_MODEL or body.strategy == "probe" or (is_cloud(model) and not chunks):
             contexts = {name: [] for name in queries}
-        elif model == CLOUD_MODEL:
+        elif is_cloud(model):
             if rag.dsn and model_tag(rag.model) in (installed_models() or set()):
                 contexts = rag.search(version["project_id"], chunks, queries, limit=3)
             else:
@@ -426,8 +432,8 @@ def create_app(db_path=None, provider=None, rag=None):
                                       WHERE s.run_id=? AND s.dimension=?""", (rid, dimension)).fetchone())
         if step["status"] == "failed":
             model = step["model"]
-            if model == CLOUD_MODEL:
-                verify_cloud(body and body.cloud_consent)
+            if is_cloud(model):
+                verify_cloud(body and body.cloud_consent, model)
             elif not model_ready(model) or (not isinstance(provider, LocalReviewer) and model != provider.model):
                 raise HTTPException(503, f"请先下载该记录使用的审查模型 {model}")
             with store.connect(write=True) as db:

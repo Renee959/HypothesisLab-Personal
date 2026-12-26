@@ -84,6 +84,7 @@ def provision(stack, env, log, data):
     ollama_env = dict(env, OLLAMA_HOST=f"127.0.0.1:{op}", OLLAMA_MODELS=str(ol/"models"),
                       OLLAMA_NO_CLOUD="1", USERPROFILE=str(home), HOME=str(home))
     ollama_env.pop("DEEPSEEK_API_KEY", None)
+    ollama_env.pop("BUPT_API_KEY", None)
     launch(stack, [ol/"ollama.exe", "serve"], op, ollama_env, log)
     env.update(HYPOTHESISLAB_DATABASE_DSN=dsn, HYPOTHESISLAB_VECTOR_DSN=dsn,
                HYPOTHESISLAB_OLLAMA_URL=f"http://127.0.0.1:{op}")

@@ -6,7 +6,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
 from .usage import counted
-from .deepseek import CLOUD_MODEL, ProviderError
+from .deepseek import ProviderError, is_cloud
 from .domain import DIMENSIONS, FIELDS
 from .local_models import ollama_url
 from .retrieval import QUERIES, keyword_ranks
@@ -68,7 +68,7 @@ def run_tool(action, plan, dimension, candidates):
 
 
 def investigate(plan, dimension, candidates, model, emit, planner=None, *, hints=(), mcp=False):
-    if model in (CLOUD_MODEL, RULE_MODEL):
+    if is_cloud(model) or model == RULE_MODEL:
         raise ValueError("local_only")
     history, seen = list(hints), set()
     if mcp:

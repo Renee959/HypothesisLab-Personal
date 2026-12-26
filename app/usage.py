@@ -15,7 +15,7 @@ def track(emit):
         _listener.reset(token)
 
 
-def counted(data, cloud=False):
+def counted(data, cloud=False, *, gateway=False):
     emit = _listener.get()
     if not emit or not isinstance(data, dict):
         return data
@@ -24,12 +24,12 @@ def counted(data, cloud=False):
     prompt = usage.get("prompt_tokens" if cloud else "prompt_eval_count")
     answer = usage.get("completion_tokens" if cloud else "eval_count")
     if not all(type(n) is int and n >= 0 for n in (prompt, answer)):
-        emit("unmetered", cloud=cloud)
+        emit("unmetered", cloud=cloud, gateway=gateway)
         return data
     hit = usage.get("prompt_cache_hit_tokens") if cloud else None
     if type(hit) is not int or not 0 <= hit <= prompt:
         hit = None
-    emit("usage", cloud=cloud, input_tokens=prompt, output_tokens=answer, cached_tokens=hit)
+    emit("usage", cloud=cloud, gateway=gateway, input_tokens=prompt, output_tokens=answer, cached_tokens=hit)
     return data
 
 
@@ -58,5 +58,5 @@ def summarize(events):
         input_tokens=prompt,
         output_tokens=answer,
         work_ms=sum(elapsed.values()),
-        estimated_cny=[round(low / 1e6, 8), round(high / 1e6, 8)],
+        estimated_cny=None if any(e.get("gateway") for e in events) else [round(low / 1e6, 8), round(high / 1e6, 8)],
     )

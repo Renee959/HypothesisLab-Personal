@@ -9,7 +9,7 @@ from unittest.mock import patch
 import httpx
 from fastapi.testclient import TestClient
 
-from app.deepseek import CLOUD_MODEL, ProviderError, check_connection, complete
+from app.deepseek import BUPT_URL, CLOUD_MODEL, ProviderError, check_connection, complete, selected_model
 from app.main import create_app
 from configure_deepseek import configure
 from scenario_data import SAMPLE_PLAN
@@ -21,7 +21,7 @@ class CloudTests(unittest.TestCase):
         self.addCleanup(self.folder.cleanup)
         self.path = Path(self.folder.name)
         self.token = "test-not-a-real-token"
-        for mock in [patch.dict(os.environ, DEEPSEEK_API_KEY=self.token),
+        for mock in [patch.dict(os.environ, DEEPSEEK_API_KEY=self.token, DEEPSEEK_BASE_URL="https://api.deepseek.com"),
                      patch("app.main.installed_models", return_value=None)]:
             mock.start()
             self.addCleanup(mock.stop)
@@ -114,6 +114,80 @@ class CloudTests(unittest.TestCase):
                 {"finish_reason": "stop", "message": {"content": invalid}}]})
             with self.assertRaises(ProviderError):
                 complete("test", [], {})
+
+    @patch("app.deepseek.httpx.request")
+    def test_bupt_no_fallback(self, http):
+        with patch.dict(os.environ, DEEPSEEK_BASE_URL=BUPT_URL, BUPT_API_KEY=""):
+            with self.assertRaises(ProviderError):
+                check_connection()
+        with patch.dict(os.environ, DEEPSEEK_BASE_URL="https://other.invalid", BUPT_API_KEY="test"):
+            with self.assertRaises(ProviderError):
+                check_connection()
+        http.assert_not_called()
+        with patch.dict(os.environ, DEEPSEEK_BASE_URL=BUPT_URL, BUPT_API_KEY="campus-token"):
+            http.return_value = httpx.Response(401, json={"error":{"message":"campus-token"}})
+            res = self.client.post("/api/deepseek/check")
+            self.assertEqual(res.status_code, 503)
+            self.assertNotIn("campus-token", res.text)
+            self.assertIn("401", res.text)
+            self.assertEqual(http.call_args.args, ("GET", BUPT_URL + "/models"))
+            self.assertEqual(http.call_args.kwargs["headers"]["Authorization"], "Bearer campus-token")
+            self.assertEqual(self.client.post(self.url, json=self.body).status_code, 409)
+        http.assert_called_once()
+
+    @patch("app.deepseek.httpx.request")
+    def test_bupt_review_and_usage(self, http):
+        seen = []
+        def respond(method, url, **kw):
+            seen.append((method, url, kw))
+            if method == "GET":
+                return httpx.Response(200, json={"data":[{"id":"test-flash"}]})
+            return httpx.Response(200, json={"choices":[{"finish_reason":"stop",
+                "message":{"content":'{"findings":[]}'}}],
+                "usage":{"prompt_tokens":24, "completion_tokens":5}})
+        http.side_effect = respond
+        with patch.dict(os.environ, DEEPSEEK_BASE_URL=BUPT_URL+"/", BUPT_API_KEY="campus-token",
+                        BUPT_MODEL="test-flash"):
+            config = self.client.get("/api/config")
+            self.assertNotIn("campus-token", config.text)
+            model = next(m for m in config.json()["review_models"] if m.get("cloud"))
+            self.assertEqual(model["name"], selected_model())
+            self.assertEqual(model["label"], "北邮网关")
+            self.assertEqual(self.client.post(self.url, json=dict(self.body, model=selected_model(),
+                             use_memory=True)).status_code, 422)
+            rid = self.client.post(self.url, json=dict(self.body, model=selected_model())).json()["id"]
+            run = self.wait(rid)
+            self.assertEqual(run["status"], "completed")
+            self.assertIsNone(run["usage"]["estimated_cny"])
+            self.assertEqual(run["usage"]["input_tokens"], 96)
+            self.assertEqual(run["usage"]["output_tokens"], 20)
+            report = self.client.get(f"/api/runs/{rid}/report").text
+            self.assertIn("北邮网关", report)
+            self.assertNotIn("¥", report)
+            self.assertEqual(len(seen), 5)
+            for method, url, kw in seen:
+                self.assertFalse(kw["follow_redirects"])
+                self.assertEqual(kw["headers"]["Authorization"], "Bearer campus-token")
+                if method == "POST":
+                    self.assertEqual(url, BUPT_URL+"/chat/completions")
+                    self.assertEqual(kw["json"]["model"], "test-flash")
+                    self.assertNotIn("thinking", kw["json"])
+                    self.assertNotIn("私有片段", str(kw["json"]))
+        with self.assertRaises(ProviderError):
+            complete("test", [], {}, model="bupt/test-flash")
+        self.assertEqual(len(seen), 5)
+
+    def test_switching_keeps_separate_credentials(self):
+        path = self.path / ".env"
+        configure(path, "sk-official")
+        configure(path, "sk-campus", bupt=True)
+        content = path.read_text("utf8")
+        self.assertIn("BUPT_API_KEY=sk-campus", content)
+        self.assertIn("DEEPSEEK_API_KEY=sk-official", content)
+        self.assertIn("DEEPSEEK_BASE_URL="+BUPT_URL, content)
+        configure(path, "sk-new")
+        self.assertNotIn("DEEPSEEK_BASE_URL=", path.read_text("utf8"))
+        self.assertIn("BUPT_API_KEY=sk-campus", path.read_text("utf8"))
 
     def test_rotate(self):
         path = self.path / ".env"

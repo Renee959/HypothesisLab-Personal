@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from fastapi.testclient import TestClient
 
-from app.deepseek import CLOUD_MODEL
+from app.deepseek import selected_model
 from app.main import create_app
 
 PLAN = {
@@ -30,7 +30,7 @@ def smoke(client):
     pid = client.post("/api/projects", json={"title": "临时合成评测"}).json()["id"]
     vid = client.post(f"/api/projects/{pid}/versions", json={"content": PLAN}).json()["id"]
     start = client.post(f"/api/versions/{vid}/runs", json={
-        "model": CLOUD_MODEL, "request_id": "live-cloud-check", "cloud_consent": True})
+        "model": selected_model(), "request_id": "live-cloud-check", "cloud_consent": True})
     if start.status_code != 202:
         raise SystemExit(start.json()["detail"])
     rid = start.json()["id"]
@@ -45,7 +45,7 @@ def smoke(client):
     if run["status"] != "completed" or len(run["steps"]) != 4 or run["has_excerpts"]:
         raise SystemExit("四视角审查未通过")
     report = client.get(f"/api/runs/{rid}/report")
-    if report.status_code != 200 or CLOUD_MODEL not in report.text:
+    if report.status_code != 200 or selected_model() not in report.text:
         raise SystemExit("报告未通过")
     print("报告已验证，风险数量", len(run["issues"]))
 

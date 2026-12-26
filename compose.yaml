@@ -7,6 +7,9 @@ services:
       - "127.0.0.1:8000:8000"
     environment: &runtime
       HL_COMPOSE: "1"
+      DEEPSEEK_BASE_URL: "${DEEPSEEK_BASE_URL:-https://api.deepseek.com}"
+      BUPT_API_KEY: "${BUPT_API_KEY:-}"
+      BUPT_MODEL: "${BUPT_MODEL:-deepseek-flash}"
       DEEPSEEK_API_KEY: "${DEEPSEEK_API_KEY:-}"
       HYPOTHESISLAB_DB: /srv/data/hypothesislab.sqlite3
       HYPOTHESISLAB_OLLAMA_URL: http://ollama:11434

@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
-    env = dict(os.environ, DEEPSEEK_API_KEY="", HYPOTHESISLAB_PG_PASSWORD=secrets.token_hex(24))
+    env = dict(os.environ, DEEPSEEK_API_KEY="", BUPT_API_KEY="", HYPOTHESISLAB_PG_PASSWORD=secrets.token_hex(24))
     name = "hlqa" + secrets.token_hex(9)
     base = ["docker", "compose", "-f", "compose.yaml", "-p", name]
 

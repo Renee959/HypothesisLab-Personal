@@ -147,7 +147,7 @@ function modelSetup() {
   const rows=[{label:"向量检索",size:"1.2 GB",...config.local_models.embedding,role:"embedding"},
     ...(config.review_models??[config.local_models.review]).map(model=>({...model,role:"review"}))];
   return `<div class="card-body model-body">
-    <p>规则预审与 Qwen 在本机运行。DeepSeek 使用云端 API，按用量计费。密钥仅在服务端配置。</p>
+    <p>规则预审与 Qwen 在本机运行。云端审查将发送方案，费用与额度以所选服务为准。密钥仅在服务端配置。</p>
     ${config.ollama_ready?"":'<p class="screen-status">Ollama 未连接。规则预审和 DeepSeek 均不依赖 Ollama。</p>'}
     <label class="model-picker">本次审查使用<select id="review-model">${options(rows.filter(item=>item.role==="review").map(item=>[item.name,`${item.name} · ${item.label??"审查"}`]),activeModel().name)}</select></label>
     ${!activeModel()?.ready?`<p>所选模型尚未就绪。${btn("fallback","改用规则预审","mini")}</p>`:""}
@@ -328,11 +328,11 @@ function preflightView(plan) {
         <small>最多保留三条处理说明或修改内容，随本次任务保存。仅本地使用，不作为引文。</small></div>
       <small id="strategy-hint">直接审查使用当前方案与候选资料。运行后可展开执行记录核对引文。</small>
     </div>`:""}
-    ${cloud?`<div class="cloud-scope"><strong>DeepSeek 云端审查 · 按用量计费</strong>
+    ${cloud?`<div class="cloud-scope"><strong>${esc(model.label)} · 云端审查</strong>
       <p>四个视角将分别发送当前版本的方案字段，包括已填入字段的文档摘录。请先移除敏感信息。</p>
       ${state.project.documents.length?`<label><input type="checkbox" id="cloud-excerpts"> 同时发送本项目的检索片段（每个视角最多 3 段，${state.config.vector_ready?"混合检索":"关键词检索"}）</label>`:""}
     </div>`:`<p class="subtle">${model?.name==="规则预审"?"规则预审会检查字段缺失和部分明确的设计风险。未命中仍需人工复核。":`审查模型 ${esc(model?.name)}。启动后将检查当前方案及相关资料。`}</p>`}
-    ${!model?.ready?(cloud?"<p>请在本机配置 DEEPSEEK_API_KEY 并刷新模型状态。</p>":"<p>启动前请下载审查模型。</p>"):""}
+    ${!model?.ready?(cloud?"<p>请在服务端配置所选服务的密钥并刷新模型状态。</p>":"<p>启动前请下载审查模型。</p>"):""}
     ${needsIndex?"<p>使用 Qwen 审查资料需要 pgvector 和 BGE-M3。仅看方案可选定向核查。</p>":""}
     <div class="buttons">${btn("model-toggle","选择审查模型")} ${btn("run","启动四视角审查","primary",check.ready && model?.ready && !needsIndex?"":"disabled")}
     ${btn("stage","返回方案","",idAttr("plan"))}</div></div>`;
@@ -379,7 +379,7 @@ function traceView(run) {
   return `<details id="review-trace" class="review-trace" ${state.traceRun===run.id && state.traceOpen?"open":""}>
     <summary><strong>执行记录</strong><span>${run.strategy==="mcp"?"MCP 本地取证":run.strategy==="tools"?"工具取证":run.strategy==="probe"?"定向核查":"直接审查"} · 模型阶段记录 ${calls} 条 · 工具执行 ${tools} 次</span></summary>
     ${run.usage && (run.usage.metered_calls || run.usage.unmetered_calls)?`<p class="panel-note">整轮输入 ${run.usage.input_tokens} · 输出 ${run.usage.output_tokens} tokens · 各视角累计 ${(run.usage.work_ms/1000).toFixed(1)} 秒
-      ${events.some(e=>e.event==="usage"&&e.cloud)?" · 已计量 API 估算 ¥"+run.usage.estimated_cny.map(x=>x.toFixed(8)).join("–"):""}
+      ${run.usage.estimated_cny===null?" · 费用与额度以北邮网关记录为准":events.some(e=>e.event==="usage"&&e.cloud)?" · 已计量 API 估算 ¥"+run.usage.estimated_cny.map(x=>x.toFixed(8)).join("–"):""}
       ${run.usage.unmetered_calls?" · "+run.usage.unmetered_calls+" 次缺少用量":""}</p>`:""}
     <div class="trace-nav">${nav}<a download href="/api/runs/${encodeURIComponent(run.id)}/trace">导出 JSON</a></div>
     ${table(["视角","尝试","事件","结果","累计用时"],visible.map(e=>{
@@ -680,7 +680,7 @@ document.addEventListener("click",event=>{
       state.config=await request("/config");
       refreshControls();
       fillModelDialog();
-      $("pull-status").textContent="已连接 DeepSeek · "+result.model;
+      $("pull-status").textContent="已连接"+result.service+" · "+result.model;
     }).catch(error=>{status.textContent=error.message;}).finally(()=>{element.disabled=false;});
     return;
   }
@@ -759,7 +759,7 @@ document.addEventListener("click",event=>{
     run:async()=>{
       const model=activeModel();
       const include=!!model.cloud && !!$("cloud-excerpts")?.checked;
-      if (model.cloud && !window.confirm("确认将当前方案字段"+(include?"和检索片段":"")+"发送至 DeepSeek？四个视角分别调用，可能产生费用。")) return false;
+      if (model.cloud && !window.confirm("确认将当前方案字段"+(include?"和检索片段":"")+"发送至"+model.label+"？四个视角分别调用，可能消耗额度。")) return false;
       notice(model.cloud?"正在验证 DeepSeek 连接…":$("agent-strategy")?.value==="probe"?"正在提交定向核查…":model.name==="规则预审"?"正在提交审查…":"正在检索方案证据，未索引的资料会先生成向量。");
       const run=await json(`/versions/${state.vid}/runs`,"POST",{
         request_id:crypto.randomUUID(),model:model.name,strategy:$("agent-strategy")?.value??"direct",use_memory:!!$("use-memory")?.checked && !$("memory-controls")?.hidden,cloud_consent:!!model.cloud,include_excerpts:include
@@ -770,8 +770,9 @@ document.addEventListener("click",event=>{
       return "审查任务已提交。";
     },
     retry:async()=>{
-      const cloud=state.config.review_models.some(m=>m.cloud && m.name===state.run.model);
-      if (cloud && !window.confirm("重试将再次向 DeepSeek 发送原方案"+(state.run.has_excerpts?"及该视角已选片段":"")+"，可能产生费用。是否继续？")) return false;
+      const service=state.config.review_models.find(m=>m.cloud && m.name===state.run.model);
+      const cloud=!!service;
+      if (cloud && !window.confirm("重试将再次向"+service.label+"发送原方案"+(state.run.has_excerpts?"及该视角已选片段":"")+"，可能产生费用。是否继续？")) return false;
       await json(`/runs/${state.run.id}/retry/${id}`,"POST",{cloud_consent:cloud});
       state.run=await request("/runs/"+state.run.id);
       return "已将失败视角加入队列。";
