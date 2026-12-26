@@ -1,0 +1,260 @@
+{
+  "model": "规则预审",
+  "dataset": "challenge",
+  "version": "review-tools-v1",
+  "seed": 42,
+  "summary": {
+    "direct": {
+      "n": 8,
+      "failed": 0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 4,
+      "tn": 4,
+      "median_ms": 0,
+      "tools": 0
+    }
+  },
+  "rows": [
+    {
+      "case": "method-risk",
+      "expected": true,
+      "dimension": "method",
+      "field": "comparison",
+      "category": "confounding",
+      "mode": "direct",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "direct",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "rules",
+          "count": 0,
+          "ms": 0
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 0
+    },
+    {
+      "case": "method-control",
+      "expected": false,
+      "dimension": "method",
+      "field": "comparison",
+      "category": "confounding",
+      "mode": "direct",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "direct",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "rules",
+          "count": 0,
+          "ms": 0
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 0
+    },
+    {
+      "case": "data-risk",
+      "expected": true,
+      "dimension": "data",
+      "field": "split",
+      "category": "split",
+      "mode": "direct",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "direct",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "rules",
+          "count": 0,
+          "ms": 16
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 16
+    },
+    {
+      "case": "data-control",
+      "expected": false,
+      "dimension": "data",
+      "field": "split",
+      "category": "split",
+      "mode": "direct",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "direct",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "rules",
+          "count": 0,
+          "ms": 0
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 0
+    },
+    {
+      "case": "metrics-risk",
+      "expected": true,
+      "dimension": "metrics",
+      "field": "metrics",
+      "category": "uncertainty",
+      "mode": "direct",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "direct",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "rules",
+          "count": 0,
+          "ms": 0
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 0
+    },
+    {
+      "case": "metrics-control",
+      "expected": false,
+      "dimension": "metrics",
+      "field": "metrics",
+      "category": "uncertainty",
+      "mode": "direct",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "direct",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "rules",
+          "count": 0,
+          "ms": 0
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 0
+    },
+    {
+      "case": "repro-risk",
+      "expected": true,
+      "dimension": "repro",
+      "field": "training",
+      "category": "repeatability",
+      "mode": "direct",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "direct",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "rules",
+          "count": 0,
+          "ms": 0
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 0
+    },
+    {
+      "case": "repro-control",
+      "expected": false,
+      "dimension": "repro",
+      "field": "training",
+      "category": "repeatability",
+      "mode": "direct",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "direct",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "rules",
+          "count": 0,
+          "ms": 0
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 0
+    }
+  ]
+}

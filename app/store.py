@@ -40,6 +40,14 @@ CREATE TABLE IF NOT EXISTS steps (
     attempts INTEGER NOT NULL DEFAULT 0, claim TEXT, lease INTEGER, error TEXT,
     PRIMARY KEY(run_id,dimension)
 );
+CREATE TABLE IF NOT EXISTS run_settings (
+    run_id TEXT PRIMARY KEY REFERENCES runs(id), strategy TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS agent_events (
+    run_id TEXT NOT NULL REFERENCES runs(id), dimension TEXT NOT NULL,
+    attempt INTEGER NOT NULL, seq INTEGER NOT NULL, payload TEXT NOT NULL,
+    PRIMARY KEY(run_id, dimension, attempt, seq)
+);
 CREATE TABLE IF NOT EXISTS decisions (
     run_id TEXT NOT NULL REFERENCES runs(id), issue_id TEXT NOT NULL,
     action TEXT NOT NULL, note TEXT NOT NULL, replacement TEXT NOT NULL,

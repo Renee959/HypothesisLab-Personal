@@ -66,7 +66,17 @@ def provision(stack, env, log, data):
                        stdout=log, stderr=log, creationflags=HIDDEN, env=env)
     stack.callback(shutdown)
     dsn = f"postgresql://hl:{password.read_text(encoding='ascii').strip()}@127.0.0.1:{p}/postgres"
-    with psycopg.connect(dsn, connect_timeout=10) as connection:
+    # PostgreSQL opens the listening socket before recovery has finished.
+    deadline = time.monotonic() + 30
+    while True:
+        try:
+            connection = psycopg.connect(dsn, connect_timeout=3)
+            break
+        except psycopg.OperationalError:
+            if time.monotonic() >= deadline:
+                raise SystemExit("数据库未能就绪，请检查 .local/runtime.log") from None
+            time.sleep(.3)
+    with connection:
         connection.execute("CREATE EXTENSION IF NOT EXISTS vector")
     op = free_port()
     home = LOCAL / "ollama-home"

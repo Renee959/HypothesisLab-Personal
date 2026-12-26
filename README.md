@@ -2,6 +2,12 @@
 
 在个人电脑上用浏览器审查实验方案。FastAPI 提供中文网页和本地接口，项目、资料片段、方案版本、审查记录和实验反馈存放在部署机器上。首次使用可以直接做规则预审，不需要模型、云端密钥或 Windows 运行器。
 
+## 从 Agent 开发角度阅读
+
+[运行机制与评测](docs/agent-engineering.md) · [工具调用](app/agent.py) · [任务认领与引用核验](app/review.py) · [合成用例与结果](benchmarks/results/) · [故障测试](tests/test_agent.py)
+
+选择本地 Qwen，保存方案后可切换直接审查、工具取证或四项定向核查。展开审查页的「执行记录」可按视角查看操作、耗时、拒绝与重试，并下载 JSON。模型输出与规则补检分开标注。云端服务沿用直接审查，工具取证只在本机执行。
+
 ## 已准备好本地组件的 Windows 工作区
 
 如果本机已有 `.local/pginstall` 和 `.local/ollama`，在仓库根目录使用以下命令。脚本启动本机 PostgreSQL、pgvector、Ollama 以及 FastAPI，审查任务由内置线程执行。浏览器打开 [个人工作台](http://127.0.0.1:8000/)，右上角选择已安装的 Qwen。按 Ctrl+C 关闭。本机组件、密码和模型不随 Git 分发。新克隆请按下面的快速启动或 Compose 方式部署。

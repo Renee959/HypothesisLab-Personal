@@ -1,0 +1,300 @@
+{
+  "model": "qwen2.5:1.5b",
+  "dataset": "challenge",
+  "version": "review-tools-v1",
+  "seed": 42,
+  "summary": {
+    "probe": {
+      "n": 8,
+      "failed": 0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 4,
+      "tn": 4,
+      "median_ms": 3610,
+      "tools": 0
+    }
+  },
+  "rows": [
+    {
+      "case": "method-risk",
+      "expected": true,
+      "dimension": "method",
+      "field": "comparison",
+      "category": "confounding",
+      "mode": "probe",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "probe",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "probe",
+          "verdict": "no",
+          "count": 2
+        },
+        {
+          "event": "generate",
+          "count": 0,
+          "ms": 4452
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 4453
+    },
+    {
+      "case": "method-control",
+      "expected": false,
+      "dimension": "method",
+      "field": "comparison",
+      "category": "confounding",
+      "mode": "probe",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "probe",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "probe",
+          "verdict": "no",
+          "count": 1
+        },
+        {
+          "event": "generate",
+          "count": 0,
+          "ms": 3657
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 3657
+    },
+    {
+      "case": "data-risk",
+      "expected": true,
+      "dimension": "data",
+      "field": "split",
+      "category": "split",
+      "mode": "probe",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "probe",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "probe",
+          "verdict": "invalid",
+          "count": 1
+        },
+        {
+          "event": "generate",
+          "count": 0,
+          "ms": 3828
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 3828
+    },
+    {
+      "case": "data-control",
+      "expected": false,
+      "dimension": "data",
+      "field": "split",
+      "category": "split",
+      "mode": "probe",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "probe",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "probe",
+          "verdict": "invalid",
+          "count": 1
+        },
+        {
+          "event": "generate",
+          "count": 0,
+          "ms": 3702
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 3703
+    },
+    {
+      "case": "metrics-risk",
+      "expected": true,
+      "dimension": "metrics",
+      "field": "metrics",
+      "category": "uncertainty",
+      "mode": "probe",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "probe",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "probe",
+          "verdict": "invalid",
+          "count": 1
+        },
+        {
+          "event": "generate",
+          "count": 0,
+          "ms": 3561
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 3562
+    },
+    {
+      "case": "metrics-control",
+      "expected": false,
+      "dimension": "metrics",
+      "field": "metrics",
+      "category": "uncertainty",
+      "mode": "probe",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "probe",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "probe",
+          "verdict": "no",
+          "count": 1
+        },
+        {
+          "event": "generate",
+          "count": 0,
+          "ms": 3469
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 3469
+    },
+    {
+      "case": "repro-risk",
+      "expected": true,
+      "dimension": "repro",
+      "field": "training",
+      "category": "repeatability",
+      "mode": "probe",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "probe",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "probe",
+          "verdict": "invalid",
+          "count": 1
+        },
+        {
+          "event": "generate",
+          "count": 0,
+          "ms": 3547
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 3547
+    },
+    {
+      "case": "repro-control",
+      "expected": false,
+      "dimension": "repro",
+      "field": "training",
+      "category": "repeatability",
+      "mode": "probe",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "probe",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "probe",
+          "verdict": "no",
+          "count": 1
+        },
+        {
+          "event": "generate",
+          "count": 0,
+          "ms": 3436
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 3437
+    }
+  ]
+}

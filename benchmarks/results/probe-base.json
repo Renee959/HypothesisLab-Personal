@@ -1,0 +1,310 @@
+{
+  "model": "qwen2.5:1.5b",
+  "dataset": "base",
+  "version": "review-tools-v1",
+  "seed": 42,
+  "summary": {
+    "probe": {
+      "n": 8,
+      "failed": 0,
+      "tp": 1,
+      "fp": 0,
+      "fn": 3,
+      "tn": 4,
+      "median_ms": 3664,
+      "tools": 0
+    }
+  },
+  "rows": [
+    {
+      "case": "method-risk",
+      "expected": true,
+      "dimension": "method",
+      "field": "comparison",
+      "category": "confounding",
+      "mode": "probe",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "probe",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "probe",
+          "verdict": "invalid",
+          "count": 1
+        },
+        {
+          "event": "generate",
+          "count": 0,
+          "ms": 10092
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 10093
+    },
+    {
+      "case": "method-control",
+      "expected": false,
+      "dimension": "method",
+      "field": "comparison",
+      "category": "confounding",
+      "mode": "probe",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "probe",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "probe",
+          "verdict": "no",
+          "count": 1
+        },
+        {
+          "event": "generate",
+          "count": 0,
+          "ms": 3953
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 3954
+    },
+    {
+      "case": "data-risk",
+      "expected": true,
+      "dimension": "data",
+      "field": "split",
+      "category": "split",
+      "mode": "probe",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "probe",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "probe",
+          "verdict": "invalid",
+          "count": 1
+        },
+        {
+          "event": "generate",
+          "count": 0,
+          "ms": 3609
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 3609
+    },
+    {
+      "case": "data-control",
+      "expected": false,
+      "dimension": "data",
+      "field": "split",
+      "category": "split",
+      "mode": "probe",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "probe",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "probe",
+          "verdict": "invalid",
+          "count": 1
+        },
+        {
+          "event": "generate",
+          "count": 0,
+          "ms": 2983
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 2984
+    },
+    {
+      "case": "metrics-risk",
+      "expected": true,
+      "dimension": "metrics",
+      "field": "metrics",
+      "category": "uncertainty",
+      "mode": "probe",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "probe",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "probe",
+          "verdict": "yes",
+          "count": 1
+        },
+        {
+          "event": "generate",
+          "count": 1,
+          "ms": 3640
+        },
+        {
+          "event": "verify",
+          "submitted": 1,
+          "verified": 1,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [
+        {
+          "category": "uncertainty",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "仅报告最优结果可能高估效果",
+          "sources": [
+            "plan:metrics"
+          ]
+        }
+      ],
+      "hit": true,
+      "ms": 3641
+    },
+    {
+      "case": "metrics-control",
+      "expected": false,
+      "dimension": "metrics",
+      "field": "metrics",
+      "category": "uncertainty",
+      "mode": "probe",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "probe",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "probe",
+          "verdict": "no",
+          "count": 1
+        },
+        {
+          "event": "generate",
+          "count": 0,
+          "ms": 3828
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 3828
+    },
+    {
+      "case": "repro-risk",
+      "expected": true,
+      "dimension": "repro",
+      "field": "training",
+      "category": "repeatability",
+      "mode": "probe",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "probe",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "probe",
+          "verdict": "invalid",
+          "count": 1
+        },
+        {
+          "event": "generate",
+          "count": 0,
+          "ms": 3438
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 3438
+    },
+    {
+      "case": "repro-control",
+      "expected": false,
+      "dimension": "repro",
+      "field": "training",
+      "category": "repeatability",
+      "mode": "probe",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "probe",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "probe",
+          "verdict": "no",
+          "count": 1
+        },
+        {
+          "event": "generate",
+          "count": 0,
+          "ms": 3686
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 3687
+    }
+  ]
+}

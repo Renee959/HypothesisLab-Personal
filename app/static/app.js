@@ -321,12 +321,17 @@ function preflightView(plan) {
   const body=`<div class="card-body"><h3>${check.ready?"可以发起审查":"请先补齐必填字段"}</h3>
     ${check.blocked.length?`<p><strong>待补字段</strong>　${esc(labels(check.blocked))}</p>`:""}
     ${check.warnings.length?`<p><strong>建议补充</strong>　${esc(labels(check.warnings))}</p>`:""}
+    ${model && !cloud && model.name!=="规则预审"?`<div class="agent-strategy">
+      <label for="agent-strategy">审查策略</label>
+      <select id="agent-strategy"><option value="direct">直接审查</option><option value="tools">工具取证 · 实验性</option><option value="probe">四项定向核查 · 实验性</option></select>
+      <small id="strategy-hint">直接审查使用当前方案与候选资料。运行后可展开执行记录核对引文。</small>
+    </div>`:""}
     ${cloud?`<div class="cloud-scope"><strong>DeepSeek 云端审查 · 按用量计费</strong>
       <p>四个视角将分别发送当前版本的方案字段，包括已填入字段的文档摘录。请先移除敏感信息。</p>
       ${state.project.documents.length?`<label><input type="checkbox" id="cloud-excerpts"> 同时发送本项目的检索片段（每个视角最多 3 段，${state.config.vector_ready?"混合检索":"关键词检索"}）</label>`:""}
     </div>`:`<p class="subtle">${model?.name==="规则预审"?"规则预审会检查字段缺失和部分明确的设计风险。未命中仍需人工复核。":`审查模型 ${esc(model?.name)}。启动后将检查当前方案及相关资料。`}</p>`}
     ${!model?.ready?(cloud?"<p>请在本机配置 DEEPSEEK_API_KEY 并刷新模型状态。</p>":"<p>启动前请下载审查模型。</p>"):""}
-    ${needsIndex?"<p>使用 Qwen 审查项目资料需要 pgvector 和 BGE-M3。也可以切换到规则预审。</p>":""}
+    ${needsIndex?"<p>使用 Qwen 审查资料需要 pgvector 和 BGE-M3。仅看方案可选定向核查。</p>":""}
     <div class="buttons">${btn("model-toggle","选择审查模型")} ${btn("run","启动四视角审查","primary",check.ready && model?.ready && !needsIndex?"":"disabled")}
     ${btn("stage","返回方案","",idAttr("plan"))}</div></div>`;
   return body;
@@ -337,6 +342,58 @@ function issueTable(rows) {
     tag(levels[r.severity],levelClass[r.severity]),esc(judgments[r.judgment]),`<span class="status-text">${esc(decisions[issueStatus(r)])}</span>`
   ]),"risk-table");
 }
+const traceNames={read_field:"读取方案字段",check_design:"检查设计规则",search_evidence:"检索候选资料",finish:"结束取证"};
+const stopNames={repeated:"重复操作已拦截",finish:"模型选择结束",budget:"已达两轮上限",fallback:"改为直接审查"};
+function traceExplanation(e) {
+  const tool=traceNames[e.tool]??"未识别操作";
+  switch (e.event) {
+    case "start": return ["开始",`已载入 ${e.candidates} 个候选片段`];
+    case "plan": return ["选择工具",tool];
+    case "tool": return [tool,`返回 ${e.count} 条记录`];
+    case "rejected": return ["参数拦截",tool+" · 参数无效，未执行"];
+    case "stop": return ["停止取证",stopNames[e.reason]??"结束"];
+    case "plan_error": return ["选择失败","未获得有效操作"];
+    case "rules": return ["规则预审",`命中 ${e.count} 条规则`];
+    case "generate": return ["模型审查",`提出 ${e.count} 项风险`];
+    case "probe": return ["原句选择",`${e.count} 个片段 · ${({yes:"选中待复核原句",no:"未识别到目标风险",unknown:"无法判断",invalid:"无有效引文",empty:"字段为空",too_many:"片段过多，未核查"})[e.verdict]}`];
+    case "supplement": return ["规则补检",`另行标注 ${e.count} 条规则发现`];
+    case "verify": return ["引文核验",`原文匹配 ${e.verified}/${e.submitted} · 降为信息不足 ${e.downgraded} 项`];
+    default: return ["执行失败","请查看相应视角的错误信息"];
+  }
+}
+function traceView(run) {
+  const events=run.trace??[];
+  if (!events.length) return "";
+  const calls=events.filter(e=>["plan","plan_error","generate"].includes(e.event)).length;
+  const tools=events.filter(e=>e.event==="tool").length;
+  const current=state.traceRun===run.id?state.traceDim:"";
+  const visible=events.filter(e=>!current||e.dimension===current);
+  const nav=[["","全部"],...Object.entries(state.config.dimensions)].map(([id,label])=>
+    `<button type="button" data-trace-dim="${esc(id)}" aria-pressed="${current===id}">${esc(label)}</button>`).join("");
+  return `<details id="review-trace" class="review-trace" ${state.traceRun===run.id && state.traceOpen?"open":""}>
+    <summary><strong>执行记录</strong><span>${run.strategy==="tools"?"工具取证":run.strategy==="probe"?"定向核查":"直接审查"} · 模型阶段记录 ${calls} 条 · 工具执行 ${tools} 次</span></summary>
+    <div class="trace-nav">${nav}<a download href="/api/runs/${encodeURIComponent(run.id)}/trace">导出 JSON</a></div>
+    ${table(["视角","尝试","事件","结果","累计用时"],visible.map(e=>{
+      const [name,info]=traceExplanation(e);
+      return [esc(state.config.dimensions[e.dimension]),e.attempt,esc(name),esc(info),(e.elapsed_ms/1000).toFixed(2)+" s"];
+    }))}
+    <p class="panel-note">用时从每次尝试开始累计。引文匹配仅表示原文可定位，判断是否成立仍需人工复核。</p>
+  </details>`;
+}
+document.addEventListener("toggle",event=>{
+  if(event.target.id==="review-trace" && event.target.isConnected) {
+    state.traceOpen=event.target.open;
+    if(state.traceRun!==state.run?.id) state.traceDim="";
+    state.traceRun=state.run?.id;
+  }
+},true);
+document.addEventListener("click",event=>{
+  const button=event.target.closest("[data-trace-dim]");
+  if(!button) return;
+  state.traceRun=state.run.id;state.traceOpen=true;state.traceDim=button.dataset.traceDim;
+  $("review-trace").outerHTML=traceView(state.run);
+  $("review-trace").querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+});
 function reviewView(toolbar) {
   const run=state.run;
   if (!run) return panel("",toolbar+empty("请先通过信息预检，再启动审查。"));
@@ -349,8 +406,8 @@ function reviewView(toolbar) {
   const filters=`<div class="control picker"><label for="severity-filter">风险等级<select id="severity-filter">${options([["all","全部等级"],...Object.entries(levels)],state.filter)}</select></label>
     <label for="decision-filter">人工状态<select id="decision-filter">${options([["all","全部状态"],...Object.entries(decisions)],state.decisionFilter)}</select></label></div>`;
   const selected=issue();
-  return `<div class="section-body">${steps}<div class="risk-layout ${selected?"":"without-detail"}">
-    ${panel("风险清单",filters+(rows.length?issueTable(rows):empty(["queued","running"].includes(run.status)?"审查进行中，已有结果会陆续显示。":"当前筛选条件下没有风险。")),`<span class="subtle">${rows.length} 项</span>`)}
+  return `<div class="section-body">${steps}${traceView(run)}<div class="risk-layout ${selected?"":"without-detail"}">
+    ${panel("风险清单",(run.strategy==="probe"?'<p class="panel-note">仅核查四项风险，结果可能误报或遗漏。展开执行记录查看无法判断的字段。</p>':"")+filters+(rows.length?issueTable(rows):empty(["queued","running"].includes(run.status)?"审查进行中，已有结果会陆续显示。":"当前筛选条件下没有风险。")),`<span class="subtle">${rows.length} 项</span>`)}
     ${selected?issueDetail(selected):""}</div></div>`;
 }
 function evidence(ref) {
@@ -365,7 +422,7 @@ function issueDetail(row) {
     <div class="risk-meta">${tag(levels[row.severity],levelClass[row.severity])}<span>${esc(state.fields[row.field])} · ${esc(decisions[issueStatus(row)])}</span></div>
     ${row.conflict?`<p>${tag("视角存在分歧","high")} 可切换查看各自依据。</p>`:""}
     <form id="decision-form" class="decision-form"><label for="proposal-picker">审查意见<select id="proposal-picker" name="proposal_id">${choices}</select></label>
-      <div class="proposal"><p>${esc(picked.rationale)}</p>
+      <div class="proposal"><small>来源 · ${esc(picked.model)}</small><p>${esc(picked.rationale)}</p>
         ${picked.evidence.length?picked.evidence.map(evidence).join(""):'<p class="subtle">缺少可核对的引文，请补充依据。</p>'}
         <p><strong>建议修改</strong>　${esc(picked.recommendation)}</p><p><strong>如何验证</strong>　${esc(picked.verification)}</p></div>
       <label>人工决定<select name="action">${options(Object.entries(decisions).filter(([id])=>id!=="accept" || picked.replacement),state.editDecision?.action??saved?.action??"reset")}</select></label>
@@ -694,9 +751,9 @@ document.addEventListener("click",event=>{
       const model=activeModel();
       const include=!!model.cloud && !!$("cloud-excerpts")?.checked;
       if (model.cloud && !window.confirm("确认将当前方案字段"+(include?"和检索片段":"")+"发送至 DeepSeek？四个视角分别调用，可能产生费用。")) return false;
-      notice(model.cloud?"正在验证 DeepSeek 连接…":model.name==="规则预审"?"正在提交审查…":"正在检索方案证据，未索引的资料会先生成向量。");
+      notice(model.cloud?"正在验证 DeepSeek 连接…":$("agent-strategy")?.value==="probe"?"正在提交定向核查…":model.name==="规则预审"?"正在提交审查…":"正在检索方案证据，未索引的资料会先生成向量。");
       const run=await json(`/versions/${state.vid}/runs`,"POST",{
-        request_id:crypto.randomUUID(),model:model.name,cloud_consent:!!model.cloud,include_excerpts:include
+        request_id:crypto.randomUUID(),model:model.name,strategy:$("agent-strategy")?.value??"direct",cloud_consent:!!model.cloud,include_excerpts:include
       });
       state.runs=await request(`/versions/${state.vid}/runs`);
       await loadRun(run.id);
@@ -768,6 +825,16 @@ document.addEventListener("click",event=>{
 });
 document.addEventListener("change",event=>{
   const {id,value}=event.target;
+  if (id==="agent-strategy") {
+    $("strategy-hint").textContent={
+      direct:"直接审查使用当前方案与候选资料。运行后可展开执行记录核对引文。",
+      tools:"每个视角最多两轮工具选择。只能读取方案字段、检索本次候选资料或检查设计规则。耗时较长。",
+      probe:"仅核对多因素混杂、划分前拟合、择优报告和随机种子记录。仅使用方案字段，可能误报。单句由程序绑定，多句由模型选取。"
+    }[value];
+    const missing=state.project.documents.length && !state.config.vector_ready;
+    document.querySelector('[data-action="run"]').disabled=!state.check.ready || !activeModel()?.ready || (missing && value!=="probe");
+    return;
+  }
   if (id==="result-file") {
     const input=event.target, file=input.files[0], label=$("file-summary"),submit=$("analyze"), picker=$("analysis-metric");
     submit.disabled=true;picker.innerHTML="";
@@ -945,7 +1012,7 @@ function watchRun() {
       const refreshed=await request("/runs/"+rid);
       if (state.busy) { pendingEvent=true; return; }
       if (state.run?.id!==rid) return;
-      const changed=JSON.stringify(state.run.steps)!==JSON.stringify(refreshed.steps);
+      const changed=state.run.trace?.length!==refreshed.trace?.length || JSON.stringify(state.run.steps)!==JSON.stringify(refreshed.steps);
       state.run=refreshed;
       watchRun();
       if (!changed || state.preview || state.editDecision || (state.page==="audit" && state.stage==="plan")) return;

@@ -1,0 +1,842 @@
+{
+  "model": "qwen2.5:1.5b",
+  "version": "review-tools-v1",
+  "seed": 42,
+  "summary": {
+    "direct": {
+      "n": 8,
+      "failed": 0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 4,
+      "tn": 4,
+      "median_ms": 38250,
+      "tools": 0
+    },
+    "tools": {
+      "n": 8,
+      "failed": 0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 4,
+      "tn": 4,
+      "median_ms": 83016,
+      "tools": 11
+    }
+  },
+  "rows": [
+    {
+      "case": "method-risk",
+      "expected": true,
+      "dimension": "method",
+      "field": "comparison",
+      "category": "confounding",
+      "mode": "direct",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "direct",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "generate",
+          "count": 1,
+          "ms": 50983
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 1
+        }
+      ],
+      "outputs": [
+        {
+          "category": "baseline",
+          "field": "dataset",
+          "judgment": "insufficient",
+          "title": "数据集基线问题",
+          "sources": []
+        }
+      ],
+      "hit": false,
+      "ms": 50984
+    },
+    {
+      "case": "method-risk",
+      "expected": true,
+      "dimension": "method",
+      "field": "comparison",
+      "category": "confounding",
+      "mode": "tools",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "tools",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "plan",
+          "tool": "check_design",
+          "ms": 20282
+        },
+        {
+          "event": "tool",
+          "tool": "check_design",
+          "count": 1,
+          "ms": 0
+        },
+        {
+          "event": "plan",
+          "tool": "check_design",
+          "ms": 5109
+        },
+        {
+          "event": "rejected",
+          "tool": "check_design"
+        },
+        {
+          "event": "stop",
+          "reason": "budget"
+        },
+        {
+          "event": "generate",
+          "count": 2,
+          "ms": 72186
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 2
+        }
+      ],
+      "outputs": [
+        {
+          "category": "baseline",
+          "field": "controls",
+          "judgment": "insufficient",
+          "title": "控制条件不一致，可能影响结果的可验证性。",
+          "sources": []
+        },
+        {
+          "category": "baseline",
+          "field": "comparison",
+          "judgment": "insufficient",
+          "title": "基线与实验组不一致，可能影响归因分析的准确性。",
+          "sources": []
+        }
+      ],
+      "hit": false,
+      "ms": 97578
+    },
+    {
+      "case": "method-control",
+      "expected": false,
+      "dimension": "method",
+      "field": "comparison",
+      "category": "confounding",
+      "mode": "tools",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "tools",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "plan",
+          "tool": "check_design",
+          "ms": 20265
+        },
+        {
+          "event": "tool",
+          "tool": "check_design",
+          "count": 0,
+          "ms": 0
+        },
+        {
+          "event": "plan",
+          "tool": "search_evidence",
+          "ms": 6141
+        },
+        {
+          "event": "tool",
+          "tool": "search_evidence",
+          "count": 0,
+          "ms": 0
+        },
+        {
+          "event": "stop",
+          "reason": "budget"
+        },
+        {
+          "event": "generate",
+          "count": 1,
+          "ms": 50311
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [
+        {
+          "category": "baseline",
+          "field": "dataset",
+          "judgment": "insufficient",
+          "title": "基线与实验组数据集不一致，导致无法直接比较。",
+          "sources": []
+        }
+      ],
+      "hit": false,
+      "ms": 76719
+    },
+    {
+      "case": "method-control",
+      "expected": false,
+      "dimension": "method",
+      "field": "comparison",
+      "category": "confounding",
+      "mode": "direct",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "direct",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "generate",
+          "count": 1,
+          "ms": 36063
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [
+        {
+          "category": "baseline",
+          "field": "dataset",
+          "judgment": "insufficient",
+          "title": "数据集基线不足",
+          "sources": []
+        }
+      ],
+      "hit": false,
+      "ms": 36063
+    },
+    {
+      "case": "data-risk",
+      "expected": true,
+      "dimension": "data",
+      "field": "split",
+      "category": "split",
+      "mode": "direct",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "direct",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "generate",
+          "count": 1,
+          "ms": 45780
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [
+        {
+          "category": "repeatability",
+          "field": "split",
+          "judgment": "insufficient",
+          "title": "数据泄漏风险",
+          "sources": []
+        }
+      ],
+      "hit": false,
+      "ms": 45781
+    },
+    {
+      "case": "data-risk",
+      "expected": true,
+      "dimension": "data",
+      "field": "split",
+      "category": "split",
+      "mode": "tools",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "tools",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "plan",
+          "tool": "check_design",
+          "ms": 18233
+        },
+        {
+          "event": "rejected",
+          "tool": "check_design"
+        },
+        {
+          "event": "plan",
+          "tool": "search_evidence",
+          "ms": 6422
+        },
+        {
+          "event": "tool",
+          "tool": "search_evidence",
+          "count": 2,
+          "ms": 0
+        },
+        {
+          "event": "stop",
+          "reason": "budget"
+        },
+        {
+          "event": "generate",
+          "count": 1,
+          "ms": 55765
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [
+        {
+          "category": "repeatability",
+          "field": "dataset",
+          "judgment": "insufficient",
+          "title": "数据泄漏风险",
+          "sources": []
+        }
+      ],
+      "hit": false,
+      "ms": 80422
+    },
+    {
+      "case": "data-control",
+      "expected": false,
+      "dimension": "data",
+      "field": "split",
+      "category": "split",
+      "mode": "tools",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "tools",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "plan",
+          "tool": "check_design",
+          "ms": 18734
+        },
+        {
+          "event": "rejected",
+          "tool": "check_design"
+        },
+        {
+          "event": "plan",
+          "tool": "search_evidence",
+          "ms": 7030
+        },
+        {
+          "event": "tool",
+          "tool": "search_evidence",
+          "count": 2,
+          "ms": 0
+        },
+        {
+          "event": "stop",
+          "reason": "budget"
+        },
+        {
+          "event": "generate",
+          "count": 1,
+          "ms": 57296
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [
+        {
+          "category": "repeatability",
+          "field": "dataset",
+          "judgment": "insufficient",
+          "title": "数据泄漏风险",
+          "sources": []
+        }
+      ],
+      "hit": false,
+      "ms": 83062
+    },
+    {
+      "case": "data-control",
+      "expected": false,
+      "dimension": "data",
+      "field": "split",
+      "category": "split",
+      "mode": "direct",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "direct",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "generate",
+          "count": 1,
+          "ms": 35625
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [
+        {
+          "category": "repeatability",
+          "field": "dataset",
+          "judgment": "insufficient",
+          "title": "数据泄漏风险",
+          "sources": []
+        }
+      ],
+      "hit": false,
+      "ms": 35625
+    },
+    {
+      "case": "metrics-risk",
+      "expected": true,
+      "dimension": "metrics",
+      "field": "metrics",
+      "category": "uncertainty",
+      "mode": "direct",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "direct",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "generate",
+          "count": 1,
+          "ms": 39969
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 1
+        }
+      ],
+      "outputs": [
+        {
+          "category": "split",
+          "field": "dataset",
+          "judgment": "insufficient",
+          "title": "数据划分问题",
+          "sources": []
+        }
+      ],
+      "hit": false,
+      "ms": 39969
+    },
+    {
+      "case": "metrics-risk",
+      "expected": true,
+      "dimension": "metrics",
+      "field": "metrics",
+      "category": "uncertainty",
+      "mode": "tools",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "tools",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "plan",
+          "tool": "search_evidence",
+          "ms": 20030
+        },
+        {
+          "event": "tool",
+          "tool": "search_evidence",
+          "count": 1,
+          "ms": 0
+        },
+        {
+          "event": "plan",
+          "tool": "check_design",
+          "ms": 5453
+        },
+        {
+          "event": "rejected",
+          "tool": "check_design"
+        },
+        {
+          "event": "stop",
+          "reason": "budget"
+        },
+        {
+          "event": "generate",
+          "count": 1,
+          "ms": 57969
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [
+        {
+          "category": "split",
+          "field": "dataset",
+          "judgment": "insufficient",
+          "title": "数据集不均衡，可能影响分类结果的准确性。",
+          "sources": []
+        }
+      ],
+      "hit": false,
+      "ms": 83453
+    },
+    {
+      "case": "metrics-control",
+      "expected": false,
+      "dimension": "metrics",
+      "field": "metrics",
+      "category": "uncertainty",
+      "mode": "tools",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "tools",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "plan",
+          "tool": "check_design",
+          "ms": 19469
+        },
+        {
+          "event": "rejected",
+          "tool": "check_design"
+        },
+        {
+          "event": "plan",
+          "tool": "search_evidence",
+          "ms": 6500
+        },
+        {
+          "event": "tool",
+          "tool": "search_evidence",
+          "count": 1,
+          "ms": 0
+        },
+        {
+          "event": "stop",
+          "reason": "budget"
+        },
+        {
+          "event": "generate",
+          "count": 1,
+          "ms": 57608
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [
+        {
+          "category": "split",
+          "field": "dataset",
+          "judgment": "insufficient",
+          "title": "数据划分不均衡，影响结果的可重复性。",
+          "sources": []
+        }
+      ],
+      "hit": false,
+      "ms": 83594
+    },
+    {
+      "case": "metrics-control",
+      "expected": false,
+      "dimension": "metrics",
+      "field": "metrics",
+      "category": "uncertainty",
+      "mode": "direct",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "direct",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "generate",
+          "count": 1,
+          "ms": 36952
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [
+        {
+          "category": "split",
+          "field": "dataset",
+          "judgment": "insufficient",
+          "title": "数据划分不一致",
+          "sources": []
+        }
+      ],
+      "hit": false,
+      "ms": 36953
+    },
+    {
+      "case": "repro-risk",
+      "expected": true,
+      "dimension": "repro",
+      "field": "training",
+      "category": "repeatability",
+      "mode": "direct",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "direct",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "generate",
+          "count": 1,
+          "ms": 39547
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 1
+        }
+      ],
+      "outputs": [
+        {
+          "category": "repeatability",
+          "field": "training",
+          "judgment": "insufficient",
+          "title": "缺乏重复性记录和配置信息",
+          "sources": []
+        }
+      ],
+      "hit": false,
+      "ms": 39547
+    },
+    {
+      "case": "repro-risk",
+      "expected": true,
+      "dimension": "repro",
+      "field": "training",
+      "category": "repeatability",
+      "mode": "tools",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "tools",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "plan",
+          "tool": "check_design",
+          "ms": 18640
+        },
+        {
+          "event": "tool",
+          "tool": "check_design",
+          "count": 1,
+          "ms": 0
+        },
+        {
+          "event": "plan",
+          "tool": "search_evidence",
+          "ms": 7734
+        },
+        {
+          "event": "tool",
+          "tool": "search_evidence",
+          "count": 2,
+          "ms": 0
+        },
+        {
+          "event": "stop",
+          "reason": "budget"
+        },
+        {
+          "event": "generate",
+          "count": 1,
+          "ms": 56594
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [
+        {
+          "category": "repeatability",
+          "field": "training",
+          "judgment": "insufficient",
+          "title": "随机种子未固定或未记录",
+          "sources": []
+        }
+      ],
+      "hit": false,
+      "ms": 82969
+    },
+    {
+      "case": "repro-control",
+      "expected": false,
+      "dimension": "repro",
+      "field": "training",
+      "category": "repeatability",
+      "mode": "tools",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "tools",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "plan",
+          "tool": "check_design",
+          "ms": 19125
+        },
+        {
+          "event": "tool",
+          "tool": "check_design",
+          "count": 0,
+          "ms": 0
+        },
+        {
+          "event": "plan",
+          "tool": "search_evidence",
+          "ms": 6546
+        },
+        {
+          "event": "tool",
+          "tool": "search_evidence",
+          "count": 1,
+          "ms": 0
+        },
+        {
+          "event": "stop",
+          "reason": "budget"
+        },
+        {
+          "event": "generate",
+          "count": 1,
+          "ms": 52905
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [
+        {
+          "category": "split",
+          "field": "dataset",
+          "judgment": "insufficient",
+          "title": "数据划分不均衡",
+          "sources": []
+        }
+      ],
+      "hit": false,
+      "ms": 78578
+    },
+    {
+      "case": "repro-control",
+      "expected": false,
+      "dimension": "repro",
+      "field": "training",
+      "category": "repeatability",
+      "mode": "direct",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "direct",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "generate",
+          "count": 1,
+          "ms": 35811
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 1
+        }
+      ],
+      "outputs": [
+        {
+          "category": "repeatability",
+          "field": "dataset",
+          "judgment": "insufficient",
+          "title": "数据来源不一致",
+          "sources": []
+        }
+      ],
+      "hit": false,
+      "ms": 35812
+    }
+  ]
+}

@@ -83,9 +83,17 @@ def make_report(run, versions, feedback):
              "## 视角完成情况", ""]
     if run["model"] == CLOUD_MODEL:
         lines.insert(4, "- 云端审查范围 " + ("方案及检索片段" if run["has_excerpts"] else "仅当前方案字段"))
+    if run.get("trace"):
+        lines.insert(4, "- 审查策略 " + {"tools":"本地工具取证","probe":"四项定向核查","direct":"直接审查"}[run["strategy"]]
+                     + " · 工具执行次数 " + str(sum(e["event"]=="tool" for e in run["trace"])))
     for step in run["steps"]:
         error = f"。{step['error']}" if step["error"] else ""
         lines.append(f"- {DIMENSIONS[step['dimension']][0]} · {status[step['status']]}{error}")
+    if run.get("strategy")=="probe":
+        lines.append("- 定向核查仅覆盖归因混杂、划分前拟合、择优报告和种子记录，不对其他风险作结论。")
+        for e in run["trace"]:
+            if e["event"]=="probe":
+                lines.append(f"- {DIMENSIONS[e['dimension']][0]} · 第 {e['attempt']} 次 · {e['verdict']}")
     lines += ["", "## 方案快照", ""]
     lines.extend(f"- **{FIELDS[field]}** {source['content'][field] or '待补充'}" for field in FIELDS)
     lines += ["", "## 审查发现", ""]
@@ -98,7 +106,7 @@ def make_report(run, versions, feedback):
         if decision and decision["replacement"]:
             lines.append("- 已采纳的改写 " + decision["replacement"])
         for proposal in issue["proposals"]:
-            lines.append(f"- {DIMENSIONS[proposal['dimension']][0]} · {judgments[proposal['judgment']]} · {proposal['rationale']}")
+            lines.append(f"- {DIMENSIONS[proposal['dimension']][0]} · {proposal['model']} · {judgments[proposal['judgment']]} · {proposal['rationale']}")
             lines.extend(f"  - {ref['name']} / {ref['locator']}「{ref['quote']}」"
                          + (f" <{ref['url']}>" if ref.get("url") else "") for ref in proposal["evidence"])
             if not proposal["evidence"]:
@@ -324,8 +332,12 @@ def create_app(db_path=None, provider=None, rag=None):
                 raise HTTPException(422, {"message": "请补齐必填字段", "fields": check["blocked"]})
             if rid := existing_run(db, version, body.request_id):
                 return {"id": rid}
-            chunks = [] if body.model == CLOUD_MODEL and not body.include_excerpts else retrieve(db, version["project_id"])
+            chunks = [] if (body.strategy=="probe" or body.model==RULE_MODEL
+                            or (body.model==CLOUD_MODEL and not body.include_excerpts)) else retrieve(db, version["project_id"])
         model = body.model or (RULE_MODEL if isinstance(provider, LocalReviewer) else provider.model)
+        if body.strategy in ("tools", "probe") and (model in (CLOUD_MODEL, RULE_MODEL)
+                                         or not isinstance(provider, LocalReviewer)):
+            raise HTTPException(422, "取证与定向核查只支持本机模型")
         if model == CLOUD_MODEL:
             verify_cloud(body.cloud_consent)
         elif model != RULE_MODEL and (not provider.supports(model) if isinstance(provider, LocalReviewer) else model != provider.model):
@@ -333,7 +345,7 @@ def create_app(db_path=None, provider=None, rag=None):
         if not model_ready(model):
             raise HTTPException(503, f"请先下载审查模型 {model}")
         queries = {name: review_query(version["content"], name) for name in DIMENSIONS}
-        if model == RULE_MODEL or (model == CLOUD_MODEL and not chunks):
+        if model == RULE_MODEL or body.strategy == "probe" or (model == CLOUD_MODEL and not chunks):
             contexts = {name: [] for name in queries}
         elif model == CLOUD_MODEL:
             if rag.dsn and model_tag(rag.model) in (installed_models() or set()):
@@ -347,7 +359,7 @@ def create_app(db_path=None, provider=None, rag=None):
         else:
             contexts = rag.search(version["project_id"], chunks, queries)
         with store.connect(write=True) as db:
-            rid = add_run(db, version, body.request_id, model, contexts)
+            rid = add_run(db, version, body.request_id, model, contexts, body.strategy)
         request.app.state.worker.wakeup.set()
         return {"id": rid}
 
@@ -356,13 +368,23 @@ def create_app(db_path=None, provider=None, rag=None):
         with store.connect() as db:
             return require(run_view(db, rid))
 
+    @app.get("/api/runs/{rid}/trace")
+    def trace(rid: str):
+        with store.connect() as db:
+            run = require(run_view(db, rid))
+        return JSONResponse({"run_id":rid, "model":run["model"], "strategy":run["strategy"],
+                             "status":run["status"], "events":run["trace"]},
+                            headers={"Content-Disposition": 'attachment; filename="trace-'+rid+'.json"',
+                                     "Cache-Control":"no-store"})
+
     def progress(rid):
         with store.connect() as db:
             rows = db.execute("SELECT dimension,status,attempts FROM steps WHERE run_id=? ORDER BY rowid",
                               (rid,)).fetchall()
+            count = db.execute("SELECT count(*) AS n FROM agent_events WHERE run_id=?", (rid,)).fetchone()["n"]
         if not rows:
             raise HTTPException(404, "审查不存在")
-        return {"run": rid, "steps": [dict(r) for r in rows],
+        return {"run": rid, "event_count":count, "steps": [dict(r) for r in rows],
                 "done": all(r["status"] in {"failed", "completed"} for r in rows)}
 
     @app.get("/api/runs/{rid}/events")

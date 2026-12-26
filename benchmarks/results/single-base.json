@@ -1,0 +1,360 @@
+{
+  "model": "qwen2.5:1.5b",
+  "dataset": "base",
+  "version": "review-tools-v1",
+  "seed": 42,
+  "summary": {
+    "single": {
+      "n": 8,
+      "failed": 0,
+      "tp": 4,
+      "fp": 2,
+      "fn": 0,
+      "tn": 2,
+      "median_ms": 3352,
+      "tools": 0
+    }
+  },
+  "rows": [
+    {
+      "case": "method-risk",
+      "expected": true,
+      "dimension": "method",
+      "field": "comparison",
+      "category": "confounding",
+      "mode": "single",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "single",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "probe",
+          "verdict": "yes",
+          "count": 1
+        },
+        {
+          "event": "generate",
+          "count": 1,
+          "ms": 9280
+        },
+        {
+          "event": "verify",
+          "submitted": 1,
+          "verified": 1,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [
+        {
+          "category": "confounding",
+          "field": "comparison",
+          "judgment": "potential",
+          "title": "多项条件同时改变，需核对归因范围",
+          "sources": [
+            "plan:comparison"
+          ]
+        }
+      ],
+      "hit": true,
+      "ms": 9281
+    },
+    {
+      "case": "method-control",
+      "expected": false,
+      "dimension": "method",
+      "field": "comparison",
+      "category": "confounding",
+      "mode": "single",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "single",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "probe",
+          "verdict": "yes",
+          "count": 1
+        },
+        {
+          "event": "generate",
+          "count": 1,
+          "ms": 3578
+        },
+        {
+          "event": "verify",
+          "submitted": 1,
+          "verified": 1,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [
+        {
+          "category": "confounding",
+          "field": "comparison",
+          "judgment": "potential",
+          "title": "多项条件同时改变，需核对归因范围",
+          "sources": [
+            "plan:comparison"
+          ]
+        }
+      ],
+      "hit": true,
+      "ms": 3579
+    },
+    {
+      "case": "data-risk",
+      "expected": true,
+      "dimension": "data",
+      "field": "split",
+      "category": "split",
+      "mode": "single",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "single",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "probe",
+          "verdict": "yes",
+          "count": 1
+        },
+        {
+          "event": "generate",
+          "count": 1,
+          "ms": 3234
+        },
+        {
+          "event": "verify",
+          "submitted": 1,
+          "verified": 1,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [
+        {
+          "category": "split",
+          "field": "split",
+          "judgment": "potential",
+          "title": "检查预处理是否使用了测试数据",
+          "sources": [
+            "plan:split"
+          ]
+        }
+      ],
+      "hit": true,
+      "ms": 3234
+    },
+    {
+      "case": "data-control",
+      "expected": false,
+      "dimension": "data",
+      "field": "split",
+      "category": "split",
+      "mode": "single",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "single",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "probe",
+          "verdict": "yes",
+          "count": 1
+        },
+        {
+          "event": "generate",
+          "count": 1,
+          "ms": 3375
+        },
+        {
+          "event": "verify",
+          "submitted": 1,
+          "verified": 1,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [
+        {
+          "category": "split",
+          "field": "split",
+          "judgment": "potential",
+          "title": "检查预处理是否使用了测试数据",
+          "sources": [
+            "plan:split"
+          ]
+        }
+      ],
+      "hit": true,
+      "ms": 3375
+    },
+    {
+      "case": "metrics-risk",
+      "expected": true,
+      "dimension": "metrics",
+      "field": "metrics",
+      "category": "uncertainty",
+      "mode": "single",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "single",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "probe",
+          "verdict": "yes",
+          "count": 1
+        },
+        {
+          "event": "generate",
+          "count": 1,
+          "ms": 3061
+        },
+        {
+          "event": "verify",
+          "submitted": 1,
+          "verified": 1,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [
+        {
+          "category": "uncertainty",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "仅报告最优结果可能高估效果",
+          "sources": [
+            "plan:metrics"
+          ]
+        }
+      ],
+      "hit": true,
+      "ms": 3062
+    },
+    {
+      "case": "metrics-control",
+      "expected": false,
+      "dimension": "metrics",
+      "field": "metrics",
+      "category": "uncertainty",
+      "mode": "single",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "single",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "probe",
+          "verdict": "no",
+          "count": 1
+        },
+        {
+          "event": "generate",
+          "count": 0,
+          "ms": 3328
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 3329
+    },
+    {
+      "case": "repro-risk",
+      "expected": true,
+      "dimension": "repro",
+      "field": "training",
+      "category": "repeatability",
+      "mode": "single",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "single",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "probe",
+          "verdict": "yes",
+          "count": 1
+        },
+        {
+          "event": "generate",
+          "count": 1,
+          "ms": 3061
+        },
+        {
+          "event": "verify",
+          "submitted": 1,
+          "verified": 1,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [
+        {
+          "category": "repeatability",
+          "field": "training",
+          "judgment": "potential",
+          "title": "随机种子未固定或未记录",
+          "sources": [
+            "plan:training"
+          ]
+        }
+      ],
+      "hit": true,
+      "ms": 3062
+    },
+    {
+      "case": "repro-control",
+      "expected": false,
+      "dimension": "repro",
+      "field": "training",
+      "category": "repeatability",
+      "mode": "single",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "single",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "probe",
+          "verdict": "no",
+          "count": 1
+        },
+        {
+          "event": "generate",
+          "count": 0,
+          "ms": 3438
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 3438
+    }
+  ]
+}

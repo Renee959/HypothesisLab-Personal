@@ -1,0 +1,300 @@
+{
+  "model": "规则预审",
+  "dataset": "base",
+  "version": "review-tools-v1",
+  "seed": 42,
+  "summary": {
+    "direct": {
+      "n": 8,
+      "failed": 0,
+      "tp": 4,
+      "fp": 0,
+      "fn": 0,
+      "tn": 4,
+      "median_ms": 0,
+      "tools": 0
+    }
+  },
+  "rows": [
+    {
+      "case": "method-risk",
+      "expected": true,
+      "dimension": "method",
+      "field": "comparison",
+      "category": "confounding",
+      "mode": "direct",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "direct",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "rules",
+          "count": 1,
+          "ms": 0
+        },
+        {
+          "event": "verify",
+          "submitted": 1,
+          "verified": 1,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [
+        {
+          "category": "confounding",
+          "field": "comparison",
+          "judgment": "potential",
+          "title": "多项条件同时改变，需核对归因范围",
+          "sources": [
+            "plan:comparison"
+          ]
+        }
+      ],
+      "hit": true,
+      "ms": 0
+    },
+    {
+      "case": "method-control",
+      "expected": false,
+      "dimension": "method",
+      "field": "comparison",
+      "category": "confounding",
+      "mode": "direct",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "direct",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "rules",
+          "count": 0,
+          "ms": 0
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 0
+    },
+    {
+      "case": "data-risk",
+      "expected": true,
+      "dimension": "data",
+      "field": "split",
+      "category": "split",
+      "mode": "direct",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "direct",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "rules",
+          "count": 1,
+          "ms": 0
+        },
+        {
+          "event": "verify",
+          "submitted": 1,
+          "verified": 1,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [
+        {
+          "category": "split",
+          "field": "split",
+          "judgment": "potential",
+          "title": "检查预处理是否使用了测试数据",
+          "sources": [
+            "plan:split"
+          ]
+        }
+      ],
+      "hit": true,
+      "ms": 0
+    },
+    {
+      "case": "data-control",
+      "expected": false,
+      "dimension": "data",
+      "field": "split",
+      "category": "split",
+      "mode": "direct",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "direct",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "rules",
+          "count": 0,
+          "ms": 0
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 0
+    },
+    {
+      "case": "metrics-risk",
+      "expected": true,
+      "dimension": "metrics",
+      "field": "metrics",
+      "category": "uncertainty",
+      "mode": "direct",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "direct",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "rules",
+          "count": 1,
+          "ms": 0
+        },
+        {
+          "event": "verify",
+          "submitted": 1,
+          "verified": 1,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [
+        {
+          "category": "uncertainty",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "仅报告最优结果可能高估效果",
+          "sources": [
+            "plan:metrics"
+          ]
+        }
+      ],
+      "hit": true,
+      "ms": 0
+    },
+    {
+      "case": "metrics-control",
+      "expected": false,
+      "dimension": "metrics",
+      "field": "metrics",
+      "category": "uncertainty",
+      "mode": "direct",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "direct",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "rules",
+          "count": 0,
+          "ms": 0
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 0
+    },
+    {
+      "case": "repro-risk",
+      "expected": true,
+      "dimension": "repro",
+      "field": "training",
+      "category": "repeatability",
+      "mode": "direct",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "direct",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "rules",
+          "count": 1,
+          "ms": 0
+        },
+        {
+          "event": "verify",
+          "submitted": 1,
+          "verified": 1,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [
+        {
+          "category": "repeatability",
+          "field": "training",
+          "judgment": "potential",
+          "title": "随机种子未固定或未记录",
+          "sources": [
+            "plan:training"
+          ]
+        }
+      ],
+      "hit": true,
+      "ms": 0
+    },
+    {
+      "case": "repro-control",
+      "expected": false,
+      "dimension": "repro",
+      "field": "training",
+      "category": "repeatability",
+      "mode": "direct",
+      "trace": [
+        {
+          "event": "start",
+          "candidates": 2,
+          "strategy": "direct",
+          "version": "review-tools-v1"
+        },
+        {
+          "event": "rules",
+          "count": 0,
+          "ms": 0
+        },
+        {
+          "event": "verify",
+          "submitted": 0,
+          "verified": 0,
+          "downgraded": 0
+        }
+      ],
+      "outputs": [],
+      "hit": false,
+      "ms": 0
+    }
+  ]
+}
