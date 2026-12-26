@@ -12,3 +12,4 @@ scipy>=1.15,<2
 openpyxl>=3.1,<4
 defusedxml>=0.7,<1
 plotly>=6,<7
+mcp>=1.20,<2

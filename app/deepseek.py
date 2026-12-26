@@ -5,6 +5,7 @@ from pathlib import Path
 
 import httpx
 
+from .usage import counted
 from .domain import Finding
 from .store import encode
 
@@ -45,7 +46,7 @@ def _call(path, payload=None):
         raise ProviderError("无法连接 DeepSeek 或请求超时，请检查网络后重试") from None
     if response.status_code != 200:
         errors = {
-            401: "DeepSeek 鉴权失败（401），请更换服务端密钥后检测连接",
+            401: "DeepSeek 鉴权失败（401），请核对当前服务的环境变量和 .env 配置",
             402: "DeepSeek 余额不足（402），可改用本地模型",
             403: "DeepSeek 拒绝访问（403），请检查账号权限",
             429: "DeepSeek 请求过于频繁（429），请稍后重试",
@@ -80,7 +81,7 @@ def complete(instruction, sources, schema):
             {"role": "user", "content": encode({"input_sources": sanitized})},
         ],
     }
-    response = _call("/chat/completions", payload)
+    response = counted(_call("/chat/completions", payload), cloud=True)
     try:
         choice = response["choices"][0]
         if choice["finish_reason"] != "stop":

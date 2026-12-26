@@ -60,7 +60,8 @@ class PlanIn(Input):
 
 
 class ReviewIn(Input):
-    strategy: Literal["direct", "tools", "probe"] = "direct"
+    strategy: Literal["direct", "tools", "mcp", "probe"] = "direct"
+    use_memory: StrictBool = False
     request_id: str = Field(min_length=8, max_length=100)
     model: str | None = Field(default=None, max_length=100)
     cloud_consent: StrictBool = False

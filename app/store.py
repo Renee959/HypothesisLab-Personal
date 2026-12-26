@@ -43,6 +43,9 @@ CREATE TABLE IF NOT EXISTS steps (
 CREATE TABLE IF NOT EXISTS run_settings (
     run_id TEXT PRIMARY KEY REFERENCES runs(id), strategy TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS review_memory (
+    run_id TEXT PRIMARY KEY REFERENCES runs(id), notes TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS agent_events (
     run_id TEXT NOT NULL REFERENCES runs(id), dimension TEXT NOT NULL,
     attempt INTEGER NOT NULL, seq INTEGER NOT NULL, payload TEXT NOT NULL,

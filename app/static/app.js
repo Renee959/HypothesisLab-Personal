@@ -323,7 +323,9 @@ function preflightView(plan) {
     ${check.warnings.length?`<p><strong>建议补充</strong>　${esc(labels(check.warnings))}</p>`:""}
     ${model && !cloud && model.name!=="规则预审"?`<div class="agent-strategy">
       <label for="agent-strategy">审查策略</label>
-      <select id="agent-strategy"><option value="direct">直接审查</option><option value="tools">工具取证 · 实验性</option><option value="probe">四项定向核查 · 实验性</option></select>
+      <select id="agent-strategy"><option value="direct">直接审查</option><option value="tools">工具取证 · 实验性</option><option value="mcp">MCP 本地取证 · 实验性</option><option value="probe">四项定向核查 · 实验性</option></select>
+      <div id="memory-controls" hidden><label><input type="checkbox" id="use-memory"> 参考当前方案上游版本的人工决策</label>
+        <small>最多保留三条处理说明或修改内容，随本次任务保存。仅本地使用，不作为引文。</small></div>
       <small id="strategy-hint">直接审查使用当前方案与候选资料。运行后可展开执行记录核对引文。</small>
     </div>`:""}
     ${cloud?`<div class="cloud-scope"><strong>DeepSeek 云端审查 · 按用量计费</strong>
@@ -348,8 +350,12 @@ function traceExplanation(e) {
   const tool=traceNames[e.tool]??"未识别操作";
   switch (e.event) {
     case "start": return ["开始",`已载入 ${e.candidates} 个候选片段`];
+    case "context": return ["参考线索",`历史决策 ${e.memories} 条 · 其他视角 ${e.peers} 条`];
+    case "usage": return ["模型用量",`输入 ${e.input_tokens} · 输出 ${e.output_tokens} tokens`];
+    case "unmetered": return ["用量未知","服务未返回完整用量"];
+    case "transport_error": return ["MCP 连接异常","停止取证，使用已有资料审查"];
     case "plan": return ["选择工具",tool];
-    case "tool": return [tool,`返回 ${e.count} 条记录`];
+    case "tool": return [(e.transport==="mcp"?"MCP · ":"")+tool,`返回 ${e.count} 条记录`];
     case "rejected": return ["参数拦截",tool+" · 参数无效，未执行"];
     case "stop": return ["停止取证",stopNames[e.reason]??"结束"];
     case "plan_error": return ["选择失败","未获得有效操作"];
@@ -371,7 +377,10 @@ function traceView(run) {
   const nav=[["","全部"],...Object.entries(state.config.dimensions)].map(([id,label])=>
     `<button type="button" data-trace-dim="${esc(id)}" aria-pressed="${current===id}">${esc(label)}</button>`).join("");
   return `<details id="review-trace" class="review-trace" ${state.traceRun===run.id && state.traceOpen?"open":""}>
-    <summary><strong>执行记录</strong><span>${run.strategy==="tools"?"工具取证":run.strategy==="probe"?"定向核查":"直接审查"} · 模型阶段记录 ${calls} 条 · 工具执行 ${tools} 次</span></summary>
+    <summary><strong>执行记录</strong><span>${run.strategy==="mcp"?"MCP 本地取证":run.strategy==="tools"?"工具取证":run.strategy==="probe"?"定向核查":"直接审查"} · 模型阶段记录 ${calls} 条 · 工具执行 ${tools} 次</span></summary>
+    ${run.usage && (run.usage.metered_calls || run.usage.unmetered_calls)?`<p class="panel-note">整轮输入 ${run.usage.input_tokens} · 输出 ${run.usage.output_tokens} tokens · 各视角累计 ${(run.usage.work_ms/1000).toFixed(1)} 秒
+      ${events.some(e=>e.event==="usage"&&e.cloud)?" · 已计量 API 估算 ¥"+run.usage.estimated_cny.map(x=>x.toFixed(8)).join("–"):""}
+      ${run.usage.unmetered_calls?" · "+run.usage.unmetered_calls+" 次缺少用量":""}</p>`:""}
     <div class="trace-nav">${nav}<a download href="/api/runs/${encodeURIComponent(run.id)}/trace">导出 JSON</a></div>
     ${table(["视角","尝试","事件","结果","累计用时"],visible.map(e=>{
       const [name,info]=traceExplanation(e);
@@ -753,7 +762,7 @@ document.addEventListener("click",event=>{
       if (model.cloud && !window.confirm("确认将当前方案字段"+(include?"和检索片段":"")+"发送至 DeepSeek？四个视角分别调用，可能产生费用。")) return false;
       notice(model.cloud?"正在验证 DeepSeek 连接…":$("agent-strategy")?.value==="probe"?"正在提交定向核查…":model.name==="规则预审"?"正在提交审查…":"正在检索方案证据，未索引的资料会先生成向量。");
       const run=await json(`/versions/${state.vid}/runs`,"POST",{
-        request_id:crypto.randomUUID(),model:model.name,strategy:$("agent-strategy")?.value??"direct",cloud_consent:!!model.cloud,include_excerpts:include
+        request_id:crypto.randomUUID(),model:model.name,strategy:$("agent-strategy")?.value??"direct",use_memory:!!$("use-memory")?.checked && !$("memory-controls")?.hidden,cloud_consent:!!model.cloud,include_excerpts:include
       });
       state.runs=await request(`/versions/${state.vid}/runs`);
       await loadRun(run.id);
@@ -826,7 +835,9 @@ document.addEventListener("click",event=>{
 document.addEventListener("change",event=>{
   const {id,value}=event.target;
   if (id==="agent-strategy") {
+    $("memory-controls").hidden=!["tools","mcp"].includes($("agent-strategy").value);
     $("strategy-hint").textContent={
+      mcp:"通过本机 MCP 子进程取证，每个视角最多两次。依次审查，后续视角可参考已核验的风险线索。",
       direct:"直接审查使用当前方案与候选资料。运行后可展开执行记录核对引文。",
       tools:"每个视角最多两轮工具选择。只能读取方案字段、检索本次候选资料或检查设计规则。耗时较长。",
       probe:"仅核对多因素混杂、划分前拟合、择优报告和随机种子记录。仅使用方案字段，可能误报。单句由程序绑定，多句由模型选取。"

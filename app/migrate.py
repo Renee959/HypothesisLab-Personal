@@ -7,7 +7,7 @@ from pathlib import Path
 from .store import PostgresStore
 
 TABLES = ("projects", "versions", "documents", "knowledge_installations", "chunks",
-          "runs", "steps", "decisions", "feedback", "experiments", "run_settings", "agent_events")
+          "runs", "steps", "decisions", "feedback", "experiments", "run_settings", "agent_events", "review_memory")
 
 
 def migrate(source, target):
@@ -18,7 +18,7 @@ def migrate(source, target):
         if old.execute("SELECT 1 FROM steps WHERE status IN ('queued','running')").fetchone():
             raise ValueError("请先完成审查并停止原服务")
         tables = {r[0] for r in old.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        if not set(TABLES[:-3]).issubset(tables):
+        if not set(TABLES[:9]).issubset(tables):
             raise ValueError("缺少必要数据表，无法导入")
         counts = {}
         with target.connect(write=True) as new:

@@ -6,6 +6,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict
 from typing import Literal
 
+from .usage import counted
 from .deepseek import ProviderError
 from .domain import Finding, Reference
 from .local_models import REVIEW_MODELS, ollama_url
@@ -74,7 +75,7 @@ def screen(plan, dimension, model, *, legacy=False, single=False):
                         {"role":"user","content":encode({"问题":QUESTIONS[dimension],"句子":options})}]},
             timeout=httpx.Timeout(90,connect=4),trust_env=False)
         response.raise_for_status()
-        raw=response.json()["message"]["content"]
+        raw=counted(response.json())["message"]["content"]
         if single and len(options)==1:
             answer=Verdict.model_validate({**json.loads(raw), "span":"S1"})
         elif legacy:

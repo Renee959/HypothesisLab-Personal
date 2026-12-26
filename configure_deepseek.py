@@ -7,6 +7,9 @@ from pathlib import Path
 
 
 def configure(path, key):
+    mid = len(key) // 2
+    if key.startswith("sk-") and key[:mid] == key[mid:]:
+        raise ValueError("检测到密钥被重复粘贴，未更改配置。")
     if not key.startswith("sk-") or not key[3:].replace("-", "").replace("_", "").isalnum() or not key.isascii():
         raise ValueError("密钥格式有误，未更改配置。")
     if path.is_symlink():
@@ -27,6 +30,20 @@ def configure(path, key):
 
 if __name__ == "__main__":
     import sys
+    if sys.argv[1:] == ["--check"]:
+        from app.deepseek import BASE_URL, CLOUD_MODEL, ProviderError, api_key, check_connection
+        origin = "进程环境变量" if "DEEPSEEK_API_KEY" in os.environ else ".env"
+        print(f"服务 {BASE_URL}  模型 {CLOUD_MODEL}  配置来源 {origin}")
+        if not api_key():
+            raise SystemExit("当前来源未配置有效内容")
+        try:
+            check_connection()
+        except ProviderError as error:
+            raise SystemExit(str(error)) from None
+        print("模型列表可访问，已找到目标模型。未发送对话请求。")
+        raise SystemExit(0)
+    if sys.argv[1:]:
+        raise SystemExit("请输入 python configure_deepseek.py 或添加 --check 检查当前连接")
     if not sys.stdin.isatty():
         raise SystemExit("请在本机交互式终端中运行。")
     try:

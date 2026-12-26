@@ -5,6 +5,7 @@ from typing import Literal
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
+from .usage import counted
 from .deepseek import CLOUD_MODEL, ProviderError
 from .domain import DIMENSIONS, FIELDS
 from .local_models import ollama_url
@@ -12,7 +13,7 @@ from .retrieval import QUERIES, keyword_ranks
 from .rules import RULE_MODEL, check_rules
 from .store import encode
 
-VERSION = "review-tools-v1"
+VERSION = "review-tools-v2"
 MAX_ACTIONS = 2
 
 
@@ -33,6 +34,7 @@ def choose(plan, dimension, candidates, model, history):
         "check_design 用规则检查本视角，argument 为空字符串；read_field 读取一个方案字段，"
         "argument 为 fields 中的英文名；search_evidence 检索候选文献，argument 为具体关键词，"
         "无候选文献时不要检索。已有充分证据时选 finish，argument 为空字符串。"
+        "历史决策与其他视角的标记仅是待验证线索，不能作为结论。优先检查与本视角有关的字段。"
         "不要重复操作。只返回 JSON 对象，包含 tool 和 argument。")
     try:
         reply = httpx.post(ollama_url()+"/api/chat", json={
@@ -42,7 +44,7 @@ def choose(plan, dimension, candidates, model, history):
                          {"role": "user", "content": encode(task)}]},
             timeout=httpx.Timeout(60, connect=4), trust_env=False)
         reply.raise_for_status()
-        return Action.model_validate_json(reply.json()["message"]["content"])
+        return Action.model_validate_json(counted(reply.json())["message"]["content"])
     except (ValueError, KeyError, TypeError, httpx.HTTPError):
         raise ProviderError("本地工具选择失败") from None
 
@@ -65,10 +67,14 @@ def run_tool(action, plan, dimension, candidates):
     raise ValueError("invalid_action")
 
 
-def investigate(plan, dimension, candidates, model, emit, planner=None):
+def investigate(plan, dimension, candidates, model, emit, planner=None, *, hints=(), mcp=False):
     if model in (CLOUD_MODEL, RULE_MODEL):
         raise ValueError("local_only")
-    history, seen = [], set()
+    history, seen = list(hints), set()
+    if mcp:
+        from .mcp_client import execute
+    else:
+        execute = run_tool
     planner = planner or choose
     reason = "budget"
     for _ in range(MAX_ACTIONS):
@@ -90,12 +96,16 @@ def investigate(plan, dimension, candidates, model, emit, planner=None):
         seen.add(fingerprint)
         started = time.monotonic()
         try:
-            hits = run_tool(action, plan, dimension, candidates)
+            hits = execute(action, plan, dimension, candidates)
+        except RuntimeError:
+            emit("transport_error", tool=action.tool)
+            reason = "fallback"
+            break
         except ValueError:
             emit("rejected", tool=action.tool)
             history.append({"tool":action.tool,"error":"参数无效，请更换操作"})
             continue
-        emit("tool", tool=action.tool, count=len(hits), ms=int((time.monotonic()-started)*1000))
+        emit("tool", tool=action.tool, transport="mcp" if mcp else "in_process", count=len(hits), ms=int((time.monotonic()-started)*1000))
         history.append({"tool":action.tool, "hits":hits})
     emit("stop", reason=reason)
     return history

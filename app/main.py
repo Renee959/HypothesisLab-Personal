@@ -83,8 +83,15 @@ def make_report(run, versions, feedback):
              "## 视角完成情况", ""]
     if run["model"] == CLOUD_MODEL:
         lines.insert(4, "- 云端审查范围 " + ("方案及检索片段" if run["has_excerpts"] else "仅当前方案字段"))
+    if run.get("usage"):
+        u = run["usage"]
+        low, high = u["estimated_cny"]
+        lines.insert(4, f"- 已计量 {u['metered_calls']} 次，缺少计量 {u['unmetered_calls']} 次，"
+                     f"输入 / 输出 {u['input_tokens']} / {u['output_tokens']} tokens，"
+                     f"累计任务用时 {u['work_ms']} ms，已计量 API 费用估算 ¥{low:.8f}–{high:.8f}。"
+                     "不含未返回用量的调用与本地硬件成本。")
     if run.get("trace"):
-        lines.insert(4, "- 审查策略 " + {"tools":"本地工具取证","probe":"四项定向核查","direct":"直接审查"}[run["strategy"]]
+        lines.insert(4, "- 审查策略 " + {"mcp":"MCP 本地取证","tools":"本地工具取证","probe":"四项定向核查","direct":"直接审查"}[run["strategy"]]
                      + " · 工具执行次数 " + str(sum(e["event"]=="tool" for e in run["trace"])))
     for step in run["steps"]:
         error = f"。{step['error']}" if step["error"] else ""
@@ -335,7 +342,9 @@ def create_app(db_path=None, provider=None, rag=None):
             chunks = [] if (body.strategy=="probe" or body.model==RULE_MODEL
                             or (body.model==CLOUD_MODEL and not body.include_excerpts)) else retrieve(db, version["project_id"])
         model = body.model or (RULE_MODEL if isinstance(provider, LocalReviewer) else provider.model)
-        if body.strategy in ("tools", "probe") and (model in (CLOUD_MODEL, RULE_MODEL)
+        if body.use_memory and body.strategy not in ("tools", "mcp"):
+            raise HTTPException(422, "历史决策仅可用于本地工具取证")
+        if body.strategy in ("tools", "mcp", "probe") and (model in (CLOUD_MODEL, RULE_MODEL)
                                          or not isinstance(provider, LocalReviewer)):
             raise HTTPException(422, "取证与定向核查只支持本机模型")
         if model == CLOUD_MODEL:
@@ -359,7 +368,7 @@ def create_app(db_path=None, provider=None, rag=None):
         else:
             contexts = rag.search(version["project_id"], chunks, queries)
         with store.connect(write=True) as db:
-            rid = add_run(db, version, body.request_id, model, contexts, body.strategy)
+            rid = add_run(db, version, body.request_id, model, contexts, body.strategy, body.use_memory)
         request.app.state.worker.wakeup.set()
         return {"id": rid}
 
@@ -373,7 +382,7 @@ def create_app(db_path=None, provider=None, rag=None):
         with store.connect() as db:
             run = require(run_view(db, rid))
         return JSONResponse({"run_id":rid, "model":run["model"], "strategy":run["strategy"],
-                             "status":run["status"], "events":run["trace"]},
+                             "status":run["status"], "events":run["trace"], "usage":run["usage"]},
                             headers={"Content-Disposition": 'attachment; filename="trace-'+rid+'.json"',
                                      "Cache-Control":"no-store"})
 

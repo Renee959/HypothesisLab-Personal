@@ -573,6 +573,10 @@ dialog::backdrop {background:rgb(13 27 49 / 32%)}
 @media(max-width:720px){.analysis-strip,.analysis-plots {grid-template-columns:1fr}}
 
 .agent-strategy {display:grid; grid-template-columns:auto minmax(180px,260px); gap:8px 16px; align-items:center; justify-content:start; margin:16px 0}
+#memory-controls {grid-column:1/-1}
+#memory-controls label {display:flex;align-items:center;gap:8px}
+#memory-controls input {width:16px;height:16px;margin:0}
+#memory-controls small {display:block;margin:5px 0 0 24px}
 .agent-strategy small {grid-column:1/-1;color:var(--muted);font-size:.93rem}
 .review-trace {background:var(--paper);border:1px solid var(--line);border-radius:7px;overflow:hidden}
 .review-trace summary {padding:11px 16px;cursor:pointer;color:var(--accent)}

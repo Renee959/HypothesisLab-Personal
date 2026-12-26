@@ -6,7 +6,9 @@
 
 [运行机制与评测](docs/agent-engineering.md) · [工具调用](app/agent.py) · [任务认领与引用核验](app/review.py) · [合成用例与结果](benchmarks/results/) · [故障测试](tests/test_agent.py)
 
-选择本地 Qwen，保存方案后可切换直接审查、工具取证或四项定向核查。展开审查页的「执行记录」可按视角查看操作、耗时、拒绝与重试，并下载 JSON。模型输出与规则补检分开标注。云端服务沿用直接审查，工具取证只在本机执行。
+[MCP 演示与对照评测](docs/agent-evaluation.md) · [真实工具路径](benchmarks/live_tools.py) · [独立标注表](benchmarks/blank.csv)
+
+选择本地 Qwen，保存方案后可切换直接审查、工具取证、MCP 本地取证或四项定向核查。两种工具模式按视角依次执行，可选择参考上游版本的人工处理说明。展开审查页的「执行记录」可按视角查看操作、耗时、用量、拒绝与重试，并下载 JSON。模型输出与规则补检分开标注。云端服务沿用直接审查，工具取证只在本机执行。
 
 ## 已准备好本地组件的 Windows 工作区
 

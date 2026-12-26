@@ -1,0 +1,241 @@
+{
+  "protocol": "zh-v2",
+  "model": "qwen2.5:3b",
+  "model_digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+  "seed": 42,
+  "dataset_sha256": "a3a95c82c999df39ef56a5920f723b17faa7f77484b5dc7f27148ea9d73994d6",
+  "rows": [
+    {
+      "id": "P01",
+      "mode": "one",
+      "pred": {
+        "method": 2,
+        "data": 2,
+        "metrics": 1,
+        "repro": 1
+      },
+      "input": 179,
+      "output": 39,
+      "ms": 8953
+    },
+    {
+      "id": "P01",
+      "mode": "four",
+      "pred": {
+        "method": 2,
+        "data": 2,
+        "metrics": 2,
+        "repro": 2
+      },
+      "input": 542,
+      "output": 35,
+      "ms": 16906
+    },
+    {
+      "id": "P02",
+      "mode": "four",
+      "pred": {
+        "method": 2,
+        "data": 2,
+        "metrics": 2,
+        "repro": 2
+      },
+      "input": 542,
+      "output": 31,
+      "ms": 19969
+    },
+    {
+      "id": "P02",
+      "mode": "one",
+      "pred": {
+        "method": 2,
+        "data": 1,
+        "metrics": 1,
+        "repro": 1
+      },
+      "input": 179,
+      "output": 39,
+      "ms": 13437
+    },
+    {
+      "id": "P03",
+      "mode": "one",
+      "pred": {
+        "method": 2,
+        "data": 2,
+        "metrics": 1,
+        "repro": 1
+      },
+      "input": 182,
+      "output": 39,
+      "ms": 17750
+    },
+    {
+      "id": "P03",
+      "mode": "four",
+      "pred": {
+        "method": 1,
+        "data": 2,
+        "metrics": 2,
+        "repro": 2
+      },
+      "input": 554,
+      "output": 35,
+      "ms": 16688
+    },
+    {
+      "id": "P04",
+      "mode": "four",
+      "pred": {
+        "method": 1,
+        "data": 2,
+        "metrics": 2,
+        "repro": 2
+      },
+      "input": 546,
+      "output": 35,
+      "ms": 21156
+    },
+    {
+      "id": "P04",
+      "mode": "one",
+      "pred": {
+        "method": 2,
+        "data": 2,
+        "metrics": 1,
+        "repro": 1
+      },
+      "input": 180,
+      "output": 39,
+      "ms": 13359
+    },
+    {
+      "id": "P05",
+      "mode": "one",
+      "pred": {
+        "method": 2,
+        "data": 2,
+        "metrics": 1,
+        "repro": 1
+      },
+      "input": 187,
+      "output": 36,
+      "ms": 17407
+    },
+    {
+      "id": "P05",
+      "mode": "four",
+      "pred": {
+        "method": 1,
+        "data": 1,
+        "metrics": 2,
+        "repro": 2
+      },
+      "input": 574,
+      "output": 35,
+      "ms": 17671
+    },
+    {
+      "id": "P06",
+      "mode": "four",
+      "pred": {
+        "method": 2,
+        "data": 2,
+        "metrics": 2,
+        "repro": 2
+      },
+      "input": 554,
+      "output": 32,
+      "ms": 21235
+    },
+    {
+      "id": "P06",
+      "mode": "one",
+      "pred": {
+        "method": 2,
+        "data": 1,
+        "metrics": 1,
+        "repro": 1
+      },
+      "input": 182,
+      "output": 36,
+      "ms": 12719
+    },
+    {
+      "id": "P07",
+      "mode": "one",
+      "pred": {
+        "method": 2,
+        "data": 1,
+        "metrics": 1,
+        "repro": 1
+      },
+      "input": 176,
+      "output": 36,
+      "ms": 16375
+    },
+    {
+      "id": "P07",
+      "mode": "four",
+      "pred": {
+        "method": 1,
+        "data": 2,
+        "metrics": 2,
+        "repro": 1
+      },
+      "input": 530,
+      "output": 35,
+      "ms": 17344
+    },
+    {
+      "id": "P08",
+      "mode": "four",
+      "pred": {
+        "method": 2,
+        "data": 2,
+        "metrics": 2,
+        "repro": 2
+      },
+      "input": 530,
+      "output": 31,
+      "ms": 20094
+    },
+    {
+      "id": "P08",
+      "mode": "one",
+      "pred": {
+        "method": 2,
+        "data": 2,
+        "metrics": 1,
+        "repro": 1
+      },
+      "input": 176,
+      "output": 39,
+      "ms": 13359
+    }
+  ],
+  "summary": {
+    "one": {
+      "n": 32,
+      "tp": 11,
+      "fp": 8,
+      "fn": 5,
+      "negatives": 16,
+      "abstain": 13,
+      "correct": 11,
+      "median_ms": 13398.0,
+      "tokens": 1744
+    },
+    "four": {
+      "n": 32,
+      "tp": 4,
+      "fp": 2,
+      "fn": 12,
+      "negatives": 16,
+      "abstain": 26,
+      "correct": 4,
+      "median_ms": 18820.0,
+      "tokens": 4641
+    }
+  }
+}
