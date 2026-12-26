@@ -113,6 +113,11 @@ class AgentTests(unittest.TestCase):
         rule.evidence=[Reference(source_id="plan:training",quote=PLAN["training"])]
         checked=ground(rule,PLAN,[],"data",MODEL)
         self.assertFalse(checked["replacement"])
+        rule.judgment="confirmed"
+        rule.evidence=rule.evidence*2
+        checked=ground(rule,PLAN,[],"data",MODEL)
+        self.assertEqual(checked["judgment"],"insufficient")
+        self.assertEqual(len(checked["evidence"]),1)
         self.assertTrue(supplement(PLAN,"data",[checked]))
 
     def test_api_trace_retry_and_redaction(self):

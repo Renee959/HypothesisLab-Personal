@@ -77,6 +77,27 @@ class WorkflowTests(unittest.TestCase):
                                     json={"name": "测试评测协议", "content": SAMPLE_REFERENCE})
         self.assertEqual(document.status_code, 201)
 
+    def test_evidence_review_is_per_proposal_and_separate_from_decision(self):
+        start = self.client.post(f"/api/versions/{self.initial['id']}/runs",json={"request_id":"rating-run-01"})
+        rid = start.json()["id"]
+        base = f"/api/runs/{rid}"
+        run = self.finished(rid)
+        valid = next(i for i in run["issues"] if i["field"]=="comparison")
+        missing = next(i for i in run["issues"] if not i["evidence"])
+        def url(issue):
+            return f"{base}/issues/{issue['id']}/proposals/{issue['proposals'][0]['id']}/evidence"
+        path = url(valid)
+        self.assertEqual(self.client.put(url(missing),json={"verdict":"supports"}).status_code,422)
+        self.assertEqual(self.client.put(path,json={"verdict":"invalid"}).status_code,422)
+        self.assertEqual(self.client.put(path.replace(valid["id"], "unrelated"),json={"verdict":"supports"}).status_code,404)
+        for value in ["supports","contradicts","contradicts"]:
+            res = self.client.put(path,json={"verdict":value}).json()
+            self.assertEqual((res["reviewed"],res[value]),(1,1))
+        self.assertEqual(self.client.get(base+"/trace").json()["evidence_reviews"]["supports"],0)
+        self.assertIn("引文人工复核 与判断矛盾",self.client.get(base+"/report").text)
+        self.assertIsNone(next(i for i in self.client.get(base).json()["issues"] if i["id"]==valid["id"])["decision"])
+        self.assertEqual(self.client.put(path,json={"verdict":"reset"}).json()["reviewed"],0)
+
     def finished(self, rid):
         for _ in range(60):
             run = self.client.get(f"/api/runs/{rid}").json()

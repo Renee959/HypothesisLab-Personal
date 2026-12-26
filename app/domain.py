@@ -75,6 +75,13 @@ class RetryIn(Input):
 DecisionAction = Literal["accept", "edit", "reject", "evidence", "defer", "resolve", "reset"]
 
 
+RATING_LABELS = {"supports": "支持判断", "partial": "部分支持", "unrelated": "不支持判断", "contradicts": "与判断矛盾"}
+
+
+class EvidenceRating(Input):
+    verdict: Literal["supports", "partial", "unrelated", "contradicts", "reset"]
+
+
 class DecisionIn(Input):
     action: DecisionAction
     note: str = Field(default="", max_length=1500)

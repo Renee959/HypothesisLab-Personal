@@ -46,6 +46,10 @@ CREATE TABLE IF NOT EXISTS run_settings (
 CREATE TABLE IF NOT EXISTS review_memory (
     run_id TEXT PRIMARY KEY REFERENCES runs(id), notes TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS evidence_ratings (
+    run_id TEXT NOT NULL REFERENCES runs(id), issue_id TEXT NOT NULL, proposal_id TEXT NOT NULL,
+    verdict TEXT NOT NULL, updated TEXT NOT NULL, PRIMARY KEY(run_id,issue_id,proposal_id)
+);
 CREATE TABLE IF NOT EXISTS agent_events (
     run_id TEXT NOT NULL REFERENCES runs(id), dimension TEXT NOT NULL,
     attempt INTEGER NOT NULL, seq INTEGER NOT NULL, payload TEXT NOT NULL,

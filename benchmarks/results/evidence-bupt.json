@@ -1,0 +1,1012 @@
+{
+  "protocol": "field-evidence-v3",
+  "model": "bupt/deepseek-v4.1-flash-1214",
+  "model_revision": "bupt/deepseek-v4.1-flash-1214",
+  "workers": 3,
+  "dataset_sha256": "a3a95c82c999df39ef56a5920f723b17faa7f77484b5dc7f27148ea9d73994d6",
+  "prompt_sha256": "2f24f41359b465636f6aac9001dbfadea5436654f60982cc0c80dbbdb1679dfc",
+  "rows": [
+    {
+      "id": "P01",
+      "mode": "one",
+      "calls": [
+        {
+          "keys": [
+            "method",
+            "data",
+            "metrics",
+            "repro"
+          ],
+          "input": 252,
+          "output": 710,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 1,
+              "citation": "exact",
+              "source": "method"
+            },
+            "data": {
+              "answer": 0,
+              "citation": "exact",
+              "source": "data"
+            },
+            "metrics": {
+              "answer": 1,
+              "citation": "exact",
+              "source": "metrics"
+            },
+            "repro": {
+              "answer": 0,
+              "citation": "exact",
+              "source": "repro"
+            }
+          },
+          "ms": 19063
+        }
+      ],
+      "pred": {
+        "method": 1,
+        "data": 0,
+        "metrics": 1,
+        "repro": 0
+      },
+      "input": 252,
+      "output": 710,
+      "ms": 19063
+    },
+    {
+      "id": "P01",
+      "mode": "four",
+      "calls": [
+        {
+          "keys": [
+            "method"
+          ],
+          "input": 214,
+          "output": 192,
+          "metered": true,
+          "answers": {},
+          "error": "incomplete",
+          "ms": 6359
+        },
+        {
+          "keys": [
+            "data"
+          ],
+          "input": 213,
+          "output": 177,
+          "metered": true,
+          "answers": {
+            "data": {
+              "answer": 0,
+              "citation": "exact",
+              "source": "data"
+            }
+          },
+          "ms": 7078
+        },
+        {
+          "keys": [
+            "metrics"
+          ],
+          "input": 207,
+          "output": 101,
+          "metered": true,
+          "answers": {
+            "metrics": {
+              "answer": 1,
+              "citation": "exact",
+              "source": "metrics"
+            }
+          },
+          "ms": 5938
+        },
+        {
+          "keys": [
+            "repro"
+          ],
+          "input": 209,
+          "output": 176,
+          "metered": true,
+          "answers": {
+            "repro": {
+              "answer": 0,
+              "citation": "exact",
+              "source": "repro"
+            }
+          },
+          "ms": 10687
+        }
+      ],
+      "pred": {
+        "method": 2,
+        "data": 0,
+        "metrics": 1,
+        "repro": 0
+      },
+      "input": 843,
+      "output": 646,
+      "ms": 30062
+    },
+    {
+      "id": "P02",
+      "mode": "four",
+      "calls": [
+        {
+          "keys": [
+            "method"
+          ],
+          "input": 215,
+          "output": 192,
+          "metered": true,
+          "answers": {},
+          "error": "incomplete",
+          "ms": 8829
+        },
+        {
+          "keys": [
+            "data"
+          ],
+          "input": 214,
+          "output": 157,
+          "metered": true,
+          "answers": {
+            "data": {
+              "answer": 1,
+              "citation": "exact",
+              "source": "data"
+            }
+          },
+          "ms": 6156
+        },
+        {
+          "keys": [
+            "metrics"
+          ],
+          "input": 208,
+          "output": 175,
+          "metered": true,
+          "answers": {
+            "metrics": {
+              "answer": 0,
+              "citation": "exact",
+              "source": "metrics"
+            }
+          },
+          "ms": 5422
+        },
+        {
+          "keys": [
+            "repro"
+          ],
+          "input": 210,
+          "output": 192,
+          "metered": true,
+          "answers": {},
+          "error": "incomplete",
+          "ms": 4094
+        }
+      ],
+      "pred": {
+        "method": 2,
+        "data": 1,
+        "metrics": 0,
+        "repro": 2
+      },
+      "input": 847,
+      "output": 716,
+      "ms": 24501
+    },
+    {
+      "id": "P02",
+      "mode": "one",
+      "calls": [
+        {
+          "keys": [
+            "method",
+            "data",
+            "metrics",
+            "repro"
+          ],
+          "input": 253,
+          "output": 453,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 0,
+              "citation": "exact",
+              "source": "method"
+            },
+            "data": {
+              "answer": 1,
+              "citation": "exact",
+              "source": "data"
+            },
+            "metrics": {
+              "answer": 0,
+              "citation": "exact",
+              "source": "metrics"
+            },
+            "repro": {
+              "answer": 1,
+              "citation": "exact",
+              "source": "repro"
+            }
+          },
+          "ms": 14750
+        }
+      ],
+      "pred": {
+        "method": 0,
+        "data": 1,
+        "metrics": 0,
+        "repro": 1
+      },
+      "input": 253,
+      "output": 453,
+      "ms": 14750
+    },
+    {
+      "id": "P03",
+      "mode": "one",
+      "calls": [
+        {
+          "keys": [
+            "method",
+            "data",
+            "metrics",
+            "repro"
+          ],
+          "input": 254,
+          "output": 445,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 1,
+              "citation": "exact",
+              "source": "method"
+            },
+            "data": {
+              "answer": 1,
+              "citation": "exact",
+              "source": "data"
+            },
+            "metrics": {
+              "answer": 0,
+              "citation": "exact",
+              "source": "metrics"
+            },
+            "repro": {
+              "answer": 0,
+              "citation": "exact",
+              "source": "repro"
+            }
+          },
+          "ms": 11250
+        }
+      ],
+      "pred": {
+        "method": 1,
+        "data": 1,
+        "metrics": 0,
+        "repro": 0
+      },
+      "input": 254,
+      "output": 445,
+      "ms": 11250
+    },
+    {
+      "id": "P03",
+      "mode": "four",
+      "calls": [
+        {
+          "keys": [
+            "method"
+          ],
+          "input": 216,
+          "output": 131,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 1,
+              "citation": "exact",
+              "source": "method"
+            }
+          },
+          "ms": 3688
+        },
+        {
+          "keys": [
+            "data"
+          ],
+          "input": 215,
+          "output": 126,
+          "metered": true,
+          "answers": {
+            "data": {
+              "answer": 1,
+              "citation": "exact",
+              "source": "data"
+            }
+          },
+          "ms": 3985
+        },
+        {
+          "keys": [
+            "metrics"
+          ],
+          "input": 209,
+          "output": 139,
+          "metered": true,
+          "answers": {
+            "metrics": {
+              "answer": 0,
+              "citation": "exact",
+              "source": "metrics"
+            }
+          },
+          "ms": 4453
+        },
+        {
+          "keys": [
+            "repro"
+          ],
+          "input": 211,
+          "output": 192,
+          "metered": true,
+          "answers": {},
+          "error": "incomplete",
+          "ms": 7891
+        }
+      ],
+      "pred": {
+        "method": 1,
+        "data": 1,
+        "metrics": 0,
+        "repro": 2
+      },
+      "input": 851,
+      "output": 588,
+      "ms": 20017
+    },
+    {
+      "id": "P04",
+      "mode": "four",
+      "calls": [
+        {
+          "keys": [
+            "method"
+          ],
+          "input": 216,
+          "output": 191,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 0,
+              "citation": "exact",
+              "source": "method"
+            }
+          },
+          "ms": 7922
+        },
+        {
+          "keys": [
+            "data"
+          ],
+          "input": 215,
+          "output": 192,
+          "metered": true,
+          "answers": {},
+          "error": "incomplete",
+          "ms": 7813
+        },
+        {
+          "keys": [
+            "metrics"
+          ],
+          "input": 209,
+          "output": 128,
+          "metered": true,
+          "answers": {
+            "metrics": {
+              "answer": 1,
+              "citation": "exact",
+              "source": "metrics"
+            }
+          },
+          "ms": 3453
+        },
+        {
+          "keys": [
+            "repro"
+          ],
+          "input": 211,
+          "output": 186,
+          "metered": true,
+          "answers": {
+            "repro": {
+              "answer": 1,
+              "citation": "exact",
+              "source": "repro"
+            }
+          },
+          "ms": 8406
+        }
+      ],
+      "pred": {
+        "method": 0,
+        "data": 2,
+        "metrics": 1,
+        "repro": 1
+      },
+      "input": 851,
+      "output": 697,
+      "ms": 27594
+    },
+    {
+      "id": "P04",
+      "mode": "one",
+      "calls": [
+        {
+          "keys": [
+            "method",
+            "data",
+            "metrics",
+            "repro"
+          ],
+          "input": 254,
+          "output": 456,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 0,
+              "citation": "exact",
+              "source": "method"
+            },
+            "data": {
+              "answer": 0,
+              "citation": "exact",
+              "source": "data"
+            },
+            "metrics": {
+              "answer": 1,
+              "citation": "exact",
+              "source": "metrics"
+            },
+            "repro": {
+              "answer": 1,
+              "citation": "exact",
+              "source": "repro"
+            }
+          },
+          "ms": 8781
+        }
+      ],
+      "pred": {
+        "method": 0,
+        "data": 0,
+        "metrics": 1,
+        "repro": 1
+      },
+      "input": 254,
+      "output": 456,
+      "ms": 8781
+    },
+    {
+      "id": "P05",
+      "mode": "one",
+      "calls": [
+        {
+          "keys": [
+            "method",
+            "data",
+            "metrics",
+            "repro"
+          ],
+          "input": 260,
+          "output": 768,
+          "metered": true,
+          "answers": {},
+          "error": "incomplete",
+          "ms": 11219
+        }
+      ],
+      "pred": {
+        "method": 2,
+        "data": 2,
+        "metrics": 2,
+        "repro": 2
+      },
+      "input": 260,
+      "output": 768,
+      "ms": 11219
+    },
+    {
+      "id": "P05",
+      "mode": "four",
+      "calls": [
+        {
+          "keys": [
+            "method"
+          ],
+          "input": 222,
+          "output": 151,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 1,
+              "citation": "exact",
+              "source": "method"
+            }
+          },
+          "ms": 6390
+        },
+        {
+          "keys": [
+            "data"
+          ],
+          "input": 221,
+          "output": 171,
+          "metered": true,
+          "answers": {
+            "data": {
+              "answer": 0,
+              "citation": "exact",
+              "source": "data"
+            }
+          },
+          "ms": 4500
+        },
+        {
+          "keys": [
+            "metrics"
+          ],
+          "input": 215,
+          "output": 118,
+          "metered": true,
+          "answers": {
+            "metrics": {
+              "answer": 0,
+              "citation": "exact",
+              "source": "metrics"
+            }
+          },
+          "ms": 8437
+        },
+        {
+          "keys": [
+            "repro"
+          ],
+          "input": 217,
+          "output": 192,
+          "metered": true,
+          "answers": {},
+          "error": "incomplete",
+          "ms": 7859
+        }
+      ],
+      "pred": {
+        "method": 1,
+        "data": 0,
+        "metrics": 0,
+        "repro": 2
+      },
+      "input": 875,
+      "output": 632,
+      "ms": 27186
+    },
+    {
+      "id": "P06",
+      "mode": "four",
+      "calls": [
+        {
+          "keys": [
+            "method"
+          ],
+          "input": 218,
+          "output": 112,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 0,
+              "citation": "exact",
+              "source": "method"
+            }
+          },
+          "ms": 5344
+        },
+        {
+          "keys": [
+            "data"
+          ],
+          "input": 217,
+          "output": 176,
+          "metered": true,
+          "answers": {
+            "data": {
+              "answer": 1,
+              "citation": "exact",
+              "source": "data"
+            }
+          },
+          "ms": 7078
+        },
+        {
+          "keys": [
+            "metrics"
+          ],
+          "input": 211,
+          "output": 156,
+          "metered": true,
+          "answers": {
+            "metrics": {
+              "answer": 1,
+              "citation": "exact",
+              "source": "metrics"
+            }
+          },
+          "ms": 8547
+        },
+        {
+          "keys": [
+            "repro"
+          ],
+          "input": 213,
+          "output": 137,
+          "metered": true,
+          "answers": {
+            "repro": {
+              "answer": 0,
+              "citation": "exact",
+              "source": "repro"
+            }
+          },
+          "ms": 6891
+        }
+      ],
+      "pred": {
+        "method": 0,
+        "data": 1,
+        "metrics": 1,
+        "repro": 0
+      },
+      "input": 859,
+      "output": 581,
+      "ms": 27860
+    },
+    {
+      "id": "P06",
+      "mode": "one",
+      "calls": [
+        {
+          "keys": [
+            "method",
+            "data",
+            "metrics",
+            "repro"
+          ],
+          "input": 256,
+          "output": 694,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 0,
+              "citation": "exact",
+              "source": "method"
+            },
+            "data": {
+              "answer": 1,
+              "citation": "exact",
+              "source": "data"
+            },
+            "metrics": {
+              "answer": 1,
+              "citation": "exact",
+              "source": "metrics"
+            },
+            "repro": {
+              "answer": 0,
+              "citation": "exact",
+              "source": "repro"
+            }
+          },
+          "ms": 7843
+        }
+      ],
+      "pred": {
+        "method": 0,
+        "data": 1,
+        "metrics": 1,
+        "repro": 0
+      },
+      "input": 256,
+      "output": 694,
+      "ms": 7843
+    },
+    {
+      "id": "P07",
+      "mode": "one",
+      "calls": [
+        {
+          "keys": [
+            "method",
+            "data",
+            "metrics",
+            "repro"
+          ],
+          "input": 251,
+          "output": 381,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 1,
+              "citation": "exact",
+              "source": "method"
+            },
+            "data": {
+              "answer": 1,
+              "citation": "exact",
+              "source": "data"
+            },
+            "metrics": {
+              "answer": 1,
+              "citation": "exact",
+              "source": "metrics"
+            },
+            "repro": {
+              "answer": 1,
+              "citation": "exact",
+              "source": "repro"
+            }
+          },
+          "ms": 4531
+        }
+      ],
+      "pred": {
+        "method": 1,
+        "data": 1,
+        "metrics": 1,
+        "repro": 1
+      },
+      "input": 251,
+      "output": 381,
+      "ms": 4531
+    },
+    {
+      "id": "P07",
+      "mode": "four",
+      "calls": [
+        {
+          "keys": [
+            "method"
+          ],
+          "input": 213,
+          "output": 126,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 1,
+              "citation": "exact",
+              "source": "method"
+            }
+          },
+          "ms": 6375
+        },
+        {
+          "keys": [
+            "data"
+          ],
+          "input": 212,
+          "output": 192,
+          "metered": true,
+          "answers": {},
+          "error": "incomplete",
+          "ms": 8875
+        },
+        {
+          "keys": [
+            "metrics"
+          ],
+          "input": 206,
+          "output": 100,
+          "metered": true,
+          "answers": {
+            "metrics": {
+              "answer": 1,
+              "citation": "exact",
+              "source": "metrics"
+            }
+          },
+          "ms": 5750
+        },
+        {
+          "keys": [
+            "repro"
+          ],
+          "input": 208,
+          "output": 192,
+          "metered": true,
+          "answers": {
+            "repro": {
+              "answer": 1,
+              "citation": "exact",
+              "source": "repro"
+            }
+          },
+          "ms": 6359
+        }
+      ],
+      "pred": {
+        "method": 1,
+        "data": 2,
+        "metrics": 1,
+        "repro": 1
+      },
+      "input": 839,
+      "output": 610,
+      "ms": 27359
+    },
+    {
+      "id": "P08",
+      "mode": "four",
+      "calls": [
+        {
+          "keys": [
+            "method"
+          ],
+          "input": 213,
+          "output": 176,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 0,
+              "citation": "exact",
+              "source": "method"
+            }
+          },
+          "ms": 9219
+        },
+        {
+          "keys": [
+            "data"
+          ],
+          "input": 212,
+          "output": 192,
+          "metered": true,
+          "answers": {},
+          "error": "incomplete",
+          "ms": 5860
+        },
+        {
+          "keys": [
+            "metrics"
+          ],
+          "input": 206,
+          "output": 104,
+          "metered": true,
+          "answers": {
+            "metrics": {
+              "answer": 0,
+              "citation": "exact",
+              "source": "metrics"
+            }
+          },
+          "ms": 3344
+        },
+        {
+          "keys": [
+            "repro"
+          ],
+          "input": 208,
+          "output": 129,
+          "metered": true,
+          "answers": {
+            "repro": {
+              "answer": 0,
+              "citation": "exact",
+              "source": "repro"
+            }
+          },
+          "ms": 5828
+        }
+      ],
+      "pred": {
+        "method": 0,
+        "data": 2,
+        "metrics": 0,
+        "repro": 0
+      },
+      "input": 839,
+      "output": 601,
+      "ms": 24251
+    },
+    {
+      "id": "P08",
+      "mode": "one",
+      "calls": [
+        {
+          "keys": [
+            "method",
+            "data",
+            "metrics",
+            "repro"
+          ],
+          "input": 251,
+          "output": 406,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 0,
+              "citation": "exact",
+              "source": "method"
+            },
+            "data": {
+              "answer": 0,
+              "citation": "exact",
+              "source": "data"
+            },
+            "metrics": {
+              "answer": 0,
+              "citation": "exact",
+              "source": "metrics"
+            },
+            "repro": {
+              "answer": 0,
+              "citation": "exact",
+              "source": "repro"
+            }
+          },
+          "ms": 5375
+        }
+      ],
+      "pred": {
+        "method": 0,
+        "data": 0,
+        "metrics": 0,
+        "repro": 0
+      },
+      "input": 251,
+      "output": 406,
+      "ms": 5375
+    }
+  ],
+  "summary": {
+    "one": {
+      "n": 32,
+      "tp": 14,
+      "fp": 0,
+      "fn": 2,
+      "negatives": 16,
+      "abstain": 0,
+      "correct": 28,
+      "median_ms": 10000.0,
+      "tokens": 6344,
+      "calls": 8,
+      "failed_calls": 1,
+      "unmetered": 0,
+      "missing_items": 4,
+      "decided": 28,
+      "exact": 28,
+      "grounded_correct": 28
+    },
+    "four": {
+      "n": 32,
+      "tp": 12,
+      "fp": 0,
+      "fn": 4,
+      "negatives": 16,
+      "abstain": 0,
+      "correct": 24,
+      "median_ms": 27272.5,
+      "tokens": 11875,
+      "calls": 32,
+      "failed_calls": 8,
+      "unmetered": 0,
+      "missing_items": 8,
+      "decided": 24,
+      "exact": 24,
+      "grounded_correct": 24
+    }
+  }
+}

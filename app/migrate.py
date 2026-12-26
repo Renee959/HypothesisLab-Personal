@@ -7,7 +7,7 @@ from pathlib import Path
 from .store import PostgresStore
 
 TABLES = ("projects", "versions", "documents", "knowledge_installations", "chunks",
-          "runs", "steps", "decisions", "feedback", "experiments", "run_settings", "agent_events", "review_memory")
+          "runs", "steps", "decisions", "feedback", "experiments", "run_settings", "agent_events", "review_memory", "evidence_ratings")
 
 
 def migrate(source, target):

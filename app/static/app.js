@@ -363,7 +363,7 @@ function traceExplanation(e) {
     case "generate": return ["模型审查",`提出 ${e.count} 项风险`];
     case "probe": return ["原句选择",`${e.count} 个片段 · ${({yes:"选中待复核原句",no:"未识别到目标风险",unknown:"无法判断",invalid:"无有效引文",empty:"字段为空",too_many:"片段过多，未核查"})[e.verdict]}`];
     case "supplement": return ["规则补检",`另行标注 ${e.count} 条规则发现`];
-    case "verify": return ["引文核验",`原文匹配 ${e.verified}/${e.submitted} · 降为信息不足 ${e.downgraded} 项`];
+    case "verify": return ["引文核验",`去重匹配 ${e.verified}/${e.submitted}${e.findings!=null?" · 直接引用目标字段 "+e.direct+"/"+e.findings:""} · 降为信息不足 ${e.downgraded} 项`];
     default: return ["执行失败","请查看相应视角的错误信息"];
   }
 }
@@ -381,6 +381,7 @@ function traceView(run) {
     ${run.usage && (run.usage.metered_calls || run.usage.unmetered_calls)?`<p class="panel-note">整轮输入 ${run.usage.input_tokens} · 输出 ${run.usage.output_tokens} tokens · 各视角累计 ${(run.usage.work_ms/1000).toFixed(1)} 秒
       ${run.usage.estimated_cny===null?" · 费用与额度以北邮网关记录为准":events.some(e=>e.event==="usage"&&e.cloud)?" · 已计量 API 估算 ¥"+run.usage.estimated_cny.map(x=>x.toFixed(8)).join("–"):""}
       ${run.usage.unmetered_calls?" · "+run.usage.unmetered_calls+" 次缺少用量":""}</p>`:""}
+    ${run.evidence_reviews?.eligible?`<p class="panel-note">人工复核 ${run.evidence_reviews.reviewed}/${run.evidence_reviews.eligible} 条有引文的意见 · 支持 ${run.evidence_reviews.supports} · 部分支持 ${run.evidence_reviews.partial} · 不支持 ${run.evidence_reviews.unrelated} · 矛盾 ${run.evidence_reviews.contradicts}</p>`:""}
     <div class="trace-nav">${nav}<a download href="/api/runs/${encodeURIComponent(run.id)}/trace">导出 JSON</a></div>
     ${table(["视角","尝试","事件","结果","累计用时"],visible.map(e=>{
       const [name,info]=traceExplanation(e);
@@ -433,6 +434,12 @@ function issueDetail(row) {
     <form id="decision-form" class="decision-form"><label for="proposal-picker">审查意见<select id="proposal-picker" name="proposal_id">${choices}</select></label>
       <div class="proposal"><small>来源 · ${esc(picked.model)}</small><p>${esc(picked.rationale)}</p>
         ${picked.evidence.length?picked.evidence.map(evidence).join(""):'<p class="subtle">缺少可核对的引文，请补充依据。</p>'}
+        ${picked.evidence.length?`<div class="support-review">
+          <label for="support-rating">引文能否支持这条判断？</label>
+          <div><select id="support-rating">${options([["reset","尚未复核"],["supports","支持判断"],["partial","部分支持"],["unrelated","不支持判断"],["contradicts","与判断矛盾"]],picked.rating??"reset")}</select>
+          ${btn("save-support","保存复核","mini")}</div>
+          <small>只评价当前意见的引文，不改变下方的处理决定。</small>
+        </div>`:""}
         <p><strong>建议修改</strong>　${esc(picked.recommendation)}</p><p><strong>如何验证</strong>　${esc(picked.verification)}</p></div>
       <label>人工决定<select name="action">${options(Object.entries(decisions).filter(([id])=>id!=="accept" || picked.replacement),state.editDecision?.action??saved?.action??"reset")}</select></label>
       <label class="decision-replacement" ${(state.editDecision?.action??saved?.action)==="edit"?"":"hidden"}>修改后的字段内容<textarea name="replacement" placeholder="选择修改后采纳时填写">${esc(state.editDecision?.replacement??saved?.replacement??picked.replacement)}</textarea></label>
@@ -781,6 +788,15 @@ document.addEventListener("click",event=>{
       state.scrollTarget=".risk-detail-text";
       state.iid=id;state.editDecision=null;state.proposal=null;state.stage="review";
       return navigate("audit");
+    },
+    "save-support":async()=>{
+      const rid=state.run.id, iid=issue().id, pid=$("proposal-picker").value;
+      const verdict=$("support-rating").value;
+      await json(`/runs/${rid}/issues/${iid}/proposals/${pid}/evidence`,"PUT",{verdict});
+      state.run=await request("/runs/"+rid);
+      state.proposal=pid;
+      state.scrollTarget=".support-review";
+      return verdict==="reset"?"已清除这条意见的复核记录。":"已保存引文复核结果。";
     },
     "close-issue":()=>{state.iid=null;state.editDecision=null;},
     "graph-focus":()=>{state.iid=id;state.scrollTarget=".app-layout>.panel:last-child";},

@@ -587,3 +587,8 @@ dialog::backdrop {background:rgb(13 27 49 / 32%)}
 .trace-nav a {margin-left:auto;color:var(--accent);font-size:.9rem}
 .review-trace td:last-child {font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:600px){.review-trace summary span{display:block;margin-left:0}.agent-strategy{grid-template-columns:1fr}}
+.support-review {border-block:1px solid var(--line,#dce2e9);padding:12px 0;margin:14px 0}
+.support-review>div {display:flex;align-items:center;gap:8px;margin:6px 0}
+.support-review select {flex:1;min-width:0}
+.support-review button {flex:none}
+.support-review small {color:var(--muted)}

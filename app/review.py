@@ -111,19 +111,22 @@ def ground(finding, plan, context, dimension, model):
         for item in context
     })
     evidence = []
+    seen = set()
     for ref in finding.evidence:
         source = sources.get(ref.source_id)
         quote = ref.quote.strip()
         if not source or not quote or quote not in source["text"]:
             continue
-        evidence.append({k: value for k, value in source.items() if k != "text"} | {"quote": quote})
+        if (ref.source_id, quote) not in seen:
+            seen.add((ref.source_id, quote))
+            evidence.append({k: value for k, value in source.items() if k != "text"} | {"quote": quote})
     data = finding.model_dump(exclude={"evidence"})
     data.update(evidence=evidence, dimension=dimension, model=model)
-    if not evidence or (finding.judgment == "confirmed" and all(e["kind"] != "plan" for e in evidence)):
+    direct = any(e["source_id"] == "plan:" + finding.field for e in evidence)
+    if not evidence or (finding.judgment == "confirmed" and not direct):
         data.update(judgment="insufficient", replacement="")
     # A reference to another field is not permission to replace the target field.
-    if data["judgment"] == "insufficient" or not any(
-            e["source_id"]=="plan:"+finding.field for e in evidence):
+    if data["judgment"] == "insufficient" or not direct:
         data["replacement"] = ""
     return data
 
@@ -156,6 +159,8 @@ def perform_review(provider, plan, dimension, context, model, strategy, emit, pl
     findings = [ground(risk, plan, context, dimension, model) for risk in result]
     emit("verify", submitted=sum(len(r.evidence) for r in result),
          verified=sum(len(f["evidence"]) for f in findings),
+         direct=sum(any(e["source_id"] == "plan:" + f["field"] for e in f["evidence"]) for f in findings),
+         findings=len(findings),
          downgraded=sum(f["judgment"] != r.judgment for r,f in zip(result,findings)))
     return findings
 
@@ -212,6 +217,19 @@ def run_view(db, rid):
     decisions = {row["issue_id"]: dict(row) for row in db.execute("SELECT * FROM decisions WHERE run_id=?", (rid,))}
     findings = [*static_findings(version["content"]), *(item for step in steps for item in step.pop("findings"))]
     issues = group_findings(rid, findings, decisions)
+    ratings = {(r["issue_id"], r["proposal_id"]):r["verdict"] for r in db.execute(
+        "SELECT issue_id,proposal_id,verdict FROM evidence_ratings WHERE run_id=?", (rid,))}
+    review_counts = dict(eligible=0, reviewed=0, supports=0, partial=0, unrelated=0, contradicts=0)
+    # Attach feedback only after computing stable proposal IDs.
+    for issue in issues:
+        for p in issue["proposals"]:
+            if p["evidence"]:
+                review_counts["eligible"] += 1
+                rating = ratings.get((issue["id"], p["id"]))
+                p["rating"] = rating
+                if rating:
+                    review_counts["reviewed"] += 1
+                    review_counts[rating] += 1
     has_excerpts = bool(db.execute(
         "SELECT 1 FROM steps WHERE run_id=? AND context<>'[]' LIMIT 1", (rid,)).fetchone())
     strategy = db.execute("SELECT strategy FROM run_settings WHERE run_id=?", (rid,)).fetchone()
@@ -221,7 +239,7 @@ def run_view(db, rid):
     if run["model"].startswith("bupt/"):
         usage["estimated_cny"] = None
     return dict(run, status=status, version=version, steps=steps, issues=issues, has_excerpts=has_excerpts,
-                strategy=strategy["strategy"] if strategy else "direct", trace=events, usage=usage)
+                strategy=strategy["strategy"] if strategy else "direct", trace=events, usage=usage, evidence_reviews=review_counts)
 
 
 def existing_run(db, version, request_id):

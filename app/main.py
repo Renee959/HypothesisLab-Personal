@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from .domain import (DIMENSIONS, FIELDS, REQUIRED, DecisionIn, DocumentIn, FeedbackIn,
+from .domain import (DIMENSIONS, FIELDS, REQUIRED, EvidenceRating, RATING_LABELS, DecisionIn, DocumentIn, FeedbackIn,
                      PlanIn, ProjectIn, ReviewIn, RetryIn, RevisionIn, SearchIn, preflight)
 from .retrieval import keyword_ranks, MAX_UPLOAD, chunk_text, parse_document
 from .knowledge import import_references
@@ -106,6 +106,9 @@ def make_report(run, versions, feedback):
     lines += ["", "## 方案快照", ""]
     lines.extend(f"- **{FIELDS[field]}** {source['content'][field] or '待补充'}" for field in FIELDS)
     lines += ["", "## 审查发现", ""]
+    if counts := run.get("evidence_reviews"):
+        lines.extend([f"引文支撑度人工复核 {counts['reviewed']}/{counts['eligible']} 条有引文的审查意见。"
+                      + "，".join(f"{label} {counts[k]}" for k,label in RATING_LABELS.items()) + "。", ""])
     for issue in run["issues"]:
         decision = issue["decision"]
         decision_label = label[decision["action"]] if decision else "待处理"
@@ -118,6 +121,8 @@ def make_report(run, versions, feedback):
             lines.append(f"- {DIMENSIONS[proposal['dimension']][0]} · {proposal['model']} · {judgments[proposal['judgment']]} · {proposal['rationale']}")
             lines.extend(f"  - {ref['name']} / {ref['locator']}「{ref['quote']}」"
                          + (f" <{ref['url']}>" if ref.get("url") else "") for ref in proposal["evidence"])
+            if proposal.get("rating"):
+                lines.append("  - 引文人工复核 " + RATING_LABELS[proposal["rating"]])
             if not proposal["evidence"]:
                 lines.append("  - 待核实方案原文或补充资料")
             lines.extend([f"  - 建议 {proposal['recommendation']}", f"  - 验证 {proposal['verification']}"])
@@ -388,7 +393,7 @@ def create_app(db_path=None, provider=None, rag=None):
         with store.connect() as db:
             run = require(run_view(db, rid))
         return JSONResponse({"run_id":rid, "model":run["model"], "strategy":run["strategy"],
-                             "status":run["status"], "events":run["trace"], "usage":run["usage"]},
+                             "status":run["status"], "events":run["trace"], "usage":run["usage"], "evidence_reviews":run["evidence_reviews"]},
                             headers={"Content-Disposition": 'attachment; filename="trace-'+rid+'.json"',
                                      "Cache-Control":"no-store"})
 
@@ -441,6 +446,23 @@ def create_app(db_path=None, provider=None, rag=None):
                            (rid, dimension))
         request.app.state.worker.wakeup.set()
         return {"id": rid}
+
+    @app.put("/api/runs/{rid}/issues/{iid}/proposals/{pid}/evidence")
+    def rate_evidence(rid: str, iid: str, pid: str, body: EvidenceRating):
+        with store.connect(write=True) as db:
+            issue = run_issue(require(run_view(db, rid)), iid)
+            proposal = require(next((p for p in issue["proposals"] if p["id"] == pid), None), "意见不存在")
+            if not proposal["evidence"]:
+                raise HTTPException(422, "没有可复核的引文")
+            if body.verdict == "reset":
+                db.execute("DELETE FROM evidence_ratings WHERE run_id=? AND issue_id=? AND proposal_id=?",
+                           (rid, iid, pid))
+            else:
+                db.execute("""INSERT INTO evidence_ratings (run_id,issue_id,proposal_id,verdict,updated)
+                            VALUES (?,?,?,?,?) ON CONFLICT(run_id,issue_id,proposal_id)
+                            DO UPDATE SET verdict=excluded.verdict,updated=excluded.updated""",
+                           (rid, iid, pid, body.verdict, utc()))
+            return run_view(db, rid)["evidence_reviews"]
 
     @app.put("/api/runs/{rid}/issues/{iid}/decision")
     def decide(rid: str, iid: str, body: DecisionIn):

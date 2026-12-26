@@ -1,0 +1,1072 @@
+{
+  "protocol": "field-evidence-v3",
+  "model": "qwen2.5:1.5b",
+  "model_revision": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+  "workers": 1,
+  "dataset_sha256": "a3a95c82c999df39ef56a5920f723b17faa7f77484b5dc7f27148ea9d73994d6",
+  "prompt_sha256": "2f24f41359b465636f6aac9001dbfadea5436654f60982cc0c80dbbdb1679dfc",
+  "rows": [
+    {
+      "id": "P01",
+      "mode": "one",
+      "calls": [
+        {
+          "keys": [
+            "method",
+            "data",
+            "metrics",
+            "repro"
+          ],
+          "input": 248,
+          "output": 55,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            },
+            "data": {
+              "answer": 2,
+              "citation": "missing",
+              "source": ""
+            },
+            "metrics": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            },
+            "repro": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 20281
+        }
+      ],
+      "pred": {
+        "method": 1,
+        "data": 2,
+        "metrics": 1,
+        "repro": 1
+      },
+      "input": 248,
+      "output": 55,
+      "ms": 20281
+    },
+    {
+      "id": "P01",
+      "mode": "four",
+      "calls": [
+        {
+          "keys": [
+            "method"
+          ],
+          "input": 207,
+          "output": 21,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 4625
+        },
+        {
+          "keys": [
+            "data"
+          ],
+          "input": 209,
+          "output": 23,
+          "metered": true,
+          "answers": {
+            "data": {
+              "answer": 0,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 5047
+        },
+        {
+          "keys": [
+            "metrics"
+          ],
+          "input": 200,
+          "output": 22,
+          "metered": true,
+          "answers": {
+            "metrics": {
+              "answer": 0,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 4672
+        },
+        {
+          "keys": [
+            "repro"
+          ],
+          "input": 202,
+          "output": 22,
+          "metered": true,
+          "answers": {
+            "repro": {
+              "answer": 2,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 4328
+        }
+      ],
+      "pred": {
+        "method": 1,
+        "data": 0,
+        "metrics": 0,
+        "repro": 2
+      },
+      "input": 818,
+      "output": 88,
+      "ms": 18672
+    },
+    {
+      "id": "P02",
+      "mode": "four",
+      "calls": [
+        {
+          "keys": [
+            "method"
+          ],
+          "input": 207,
+          "output": 21,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 6844
+        },
+        {
+          "keys": [
+            "data"
+          ],
+          "input": 209,
+          "output": 21,
+          "metered": true,
+          "answers": {
+            "data": {
+              "answer": 0,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 4578
+        },
+        {
+          "keys": [
+            "metrics"
+          ],
+          "input": 200,
+          "output": 22,
+          "metered": true,
+          "answers": {
+            "metrics": {
+              "answer": 0,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 4422
+        },
+        {
+          "keys": [
+            "repro"
+          ],
+          "input": 202,
+          "output": 22,
+          "metered": true,
+          "answers": {
+            "repro": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 4407
+        }
+      ],
+      "pred": {
+        "method": 1,
+        "data": 0,
+        "metrics": 0,
+        "repro": 1
+      },
+      "input": 818,
+      "output": 86,
+      "ms": 20251
+    },
+    {
+      "id": "P02",
+      "mode": "one",
+      "calls": [
+        {
+          "keys": [
+            "method",
+            "data",
+            "metrics",
+            "repro"
+          ],
+          "input": 248,
+          "output": 54,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            },
+            "data": {
+              "answer": 2,
+              "citation": "missing",
+              "source": ""
+            },
+            "metrics": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            },
+            "repro": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 9735
+        }
+      ],
+      "pred": {
+        "method": 1,
+        "data": 2,
+        "metrics": 1,
+        "repro": 1
+      },
+      "input": 248,
+      "output": 54,
+      "ms": 9735
+    },
+    {
+      "id": "P03",
+      "mode": "one",
+      "calls": [
+        {
+          "keys": [
+            "method",
+            "data",
+            "metrics",
+            "repro"
+          ],
+          "input": 251,
+          "output": 55,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            },
+            "data": {
+              "answer": 2,
+              "citation": "missing",
+              "source": ""
+            },
+            "metrics": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            },
+            "repro": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 11875
+        }
+      ],
+      "pred": {
+        "method": 1,
+        "data": 2,
+        "metrics": 1,
+        "repro": 1
+      },
+      "input": 251,
+      "output": 55,
+      "ms": 11875
+    },
+    {
+      "id": "P03",
+      "mode": "four",
+      "calls": [
+        {
+          "keys": [
+            "method"
+          ],
+          "input": 210,
+          "output": 21,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 4500
+        },
+        {
+          "keys": [
+            "data"
+          ],
+          "input": 212,
+          "output": 20,
+          "metered": true,
+          "answers": {
+            "data": {
+              "answer": 0,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 4453
+        },
+        {
+          "keys": [
+            "metrics"
+          ],
+          "input": 203,
+          "output": 22,
+          "metered": true,
+          "answers": {
+            "metrics": {
+              "answer": 0,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 4453
+        },
+        {
+          "keys": [
+            "repro"
+          ],
+          "input": 205,
+          "output": 22,
+          "metered": true,
+          "answers": {
+            "repro": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 4407
+        }
+      ],
+      "pred": {
+        "method": 1,
+        "data": 0,
+        "metrics": 0,
+        "repro": 1
+      },
+      "input": 830,
+      "output": 85,
+      "ms": 17813
+    },
+    {
+      "id": "P04",
+      "mode": "four",
+      "calls": [
+        {
+          "keys": [
+            "method"
+          ],
+          "input": 208,
+          "output": 21,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 6640
+        },
+        {
+          "keys": [
+            "data"
+          ],
+          "input": 210,
+          "output": 24,
+          "metered": true,
+          "answers": {
+            "data": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 5266
+        },
+        {
+          "keys": [
+            "metrics"
+          ],
+          "input": 201,
+          "output": 25,
+          "metered": true,
+          "answers": {
+            "metrics": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 5531
+        },
+        {
+          "keys": [
+            "repro"
+          ],
+          "input": 203,
+          "output": 22,
+          "metered": true,
+          "answers": {
+            "repro": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 4640
+        }
+      ],
+      "pred": {
+        "method": 1,
+        "data": 1,
+        "metrics": 1,
+        "repro": 1
+      },
+      "input": 822,
+      "output": 92,
+      "ms": 22077
+    },
+    {
+      "id": "P04",
+      "mode": "one",
+      "calls": [
+        {
+          "keys": [
+            "method",
+            "data",
+            "metrics",
+            "repro"
+          ],
+          "input": 249,
+          "output": 114,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 1,
+              "citation": "other_field",
+              "source": "data"
+            },
+            "data": {
+              "answer": 2,
+              "citation": "unmatched",
+              "source": "data"
+            },
+            "metrics": {
+              "answer": 0,
+              "citation": "unmatched",
+              "source": "data"
+            },
+            "repro": {
+              "answer": 1,
+              "citation": "unmatched",
+              "source": "data"
+            }
+          },
+          "ms": 16313
+        }
+      ],
+      "pred": {
+        "method": 1,
+        "data": 2,
+        "metrics": 0,
+        "repro": 1
+      },
+      "input": 249,
+      "output": 114,
+      "ms": 16313
+    },
+    {
+      "id": "P05",
+      "mode": "one",
+      "calls": [
+        {
+          "keys": [
+            "method",
+            "data",
+            "metrics",
+            "repro"
+          ],
+          "input": 256,
+          "output": 59,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            },
+            "data": {
+              "answer": 2,
+              "citation": "missing",
+              "source": ""
+            },
+            "metrics": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            },
+            "repro": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 12265
+        }
+      ],
+      "pred": {
+        "method": 1,
+        "data": 2,
+        "metrics": 1,
+        "repro": 1
+      },
+      "input": 256,
+      "output": 59,
+      "ms": 12265
+    },
+    {
+      "id": "P05",
+      "mode": "four",
+      "calls": [
+        {
+          "keys": [
+            "method"
+          ],
+          "input": 215,
+          "output": 17,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 0,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 4281
+        },
+        {
+          "keys": [
+            "data"
+          ],
+          "input": 217,
+          "output": 21,
+          "metered": true,
+          "answers": {
+            "data": {
+              "answer": 0,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 4781
+        },
+        {
+          "keys": [
+            "metrics"
+          ],
+          "input": 208,
+          "output": 22,
+          "metered": true,
+          "answers": {
+            "metrics": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 4547
+        },
+        {
+          "keys": [
+            "repro"
+          ],
+          "input": 210,
+          "output": 22,
+          "metered": true,
+          "answers": {
+            "repro": {
+              "answer": 2,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 4500
+        }
+      ],
+      "pred": {
+        "method": 0,
+        "data": 0,
+        "metrics": 1,
+        "repro": 2
+      },
+      "input": 850,
+      "output": 82,
+      "ms": 18109
+    },
+    {
+      "id": "P06",
+      "mode": "four",
+      "calls": [
+        {
+          "keys": [
+            "method"
+          ],
+          "input": 210,
+          "output": 17,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 0,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 6297
+        },
+        {
+          "keys": [
+            "data"
+          ],
+          "input": 212,
+          "output": 21,
+          "metered": true,
+          "answers": {
+            "data": {
+              "answer": 0,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 4844
+        },
+        {
+          "keys": [
+            "metrics"
+          ],
+          "input": 203,
+          "output": 22,
+          "metered": true,
+          "answers": {
+            "metrics": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 4515
+        },
+        {
+          "keys": [
+            "repro"
+          ],
+          "input": 205,
+          "output": 22,
+          "metered": true,
+          "answers": {
+            "repro": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 4375
+        }
+      ],
+      "pred": {
+        "method": 0,
+        "data": 0,
+        "metrics": 1,
+        "repro": 1
+      },
+      "input": 830,
+      "output": 82,
+      "ms": 20031
+    },
+    {
+      "id": "P06",
+      "mode": "one",
+      "calls": [
+        {
+          "keys": [
+            "method",
+            "data",
+            "metrics",
+            "repro"
+          ],
+          "input": 251,
+          "output": 110,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 1,
+              "citation": "unmatched",
+              "source": "data"
+            },
+            "data": {
+              "answer": 2,
+              "citation": "exact",
+              "source": "data"
+            },
+            "metrics": {
+              "answer": 0,
+              "citation": "unmatched",
+              "source": "metrics"
+            },
+            "repro": {
+              "answer": 1,
+              "citation": "unmatched",
+              "source": "repro"
+            }
+          },
+          "ms": 15750
+        }
+      ],
+      "pred": {
+        "method": 1,
+        "data": 2,
+        "metrics": 0,
+        "repro": 1
+      },
+      "input": 251,
+      "output": 110,
+      "ms": 15750
+    },
+    {
+      "id": "P07",
+      "mode": "one",
+      "calls": [
+        {
+          "keys": [
+            "method",
+            "data",
+            "metrics",
+            "repro"
+          ],
+          "input": 245,
+          "output": 102,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 1,
+              "citation": "other_field",
+              "source": "data"
+            },
+            "data": {
+              "answer": 2,
+              "citation": "unmatched",
+              "source": "data"
+            },
+            "metrics": {
+              "answer": 0,
+              "citation": "exact",
+              "source": "metrics"
+            },
+            "repro": {
+              "answer": 1,
+              "citation": "exact",
+              "source": "repro"
+            }
+          },
+          "ms": 16953
+        }
+      ],
+      "pred": {
+        "method": 1,
+        "data": 2,
+        "metrics": 0,
+        "repro": 1
+      },
+      "input": 245,
+      "output": 102,
+      "ms": 16953
+    },
+    {
+      "id": "P07",
+      "mode": "four",
+      "calls": [
+        {
+          "keys": [
+            "method"
+          ],
+          "input": 204,
+          "output": 21,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 5250
+        },
+        {
+          "keys": [
+            "data"
+          ],
+          "input": 206,
+          "output": 21,
+          "metered": true,
+          "answers": {
+            "data": {
+              "answer": 0,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 5500
+        },
+        {
+          "keys": [
+            "metrics"
+          ],
+          "input": 197,
+          "output": 22,
+          "metered": true,
+          "answers": {
+            "metrics": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 4547
+        },
+        {
+          "keys": [
+            "repro"
+          ],
+          "input": 199,
+          "output": 22,
+          "metered": true,
+          "answers": {
+            "repro": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 4297
+        }
+      ],
+      "pred": {
+        "method": 1,
+        "data": 0,
+        "metrics": 1,
+        "repro": 1
+      },
+      "input": 806,
+      "output": 86,
+      "ms": 19594
+    },
+    {
+      "id": "P08",
+      "mode": "four",
+      "calls": [
+        {
+          "keys": [
+            "method"
+          ],
+          "input": 204,
+          "output": 21,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 0,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 6422
+        },
+        {
+          "keys": [
+            "data"
+          ],
+          "input": 206,
+          "output": 21,
+          "metered": true,
+          "answers": {
+            "data": {
+              "answer": 0,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 4625
+        },
+        {
+          "keys": [
+            "metrics"
+          ],
+          "input": 197,
+          "output": 22,
+          "metered": true,
+          "answers": {
+            "metrics": {
+              "answer": 0,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 4500
+        },
+        {
+          "keys": [
+            "repro"
+          ],
+          "input": 199,
+          "output": 22,
+          "metered": true,
+          "answers": {
+            "repro": {
+              "answer": 2,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 4594
+        }
+      ],
+      "pred": {
+        "method": 0,
+        "data": 0,
+        "metrics": 0,
+        "repro": 2
+      },
+      "input": 806,
+      "output": 86,
+      "ms": 20141
+    },
+    {
+      "id": "P08",
+      "mode": "one",
+      "calls": [
+        {
+          "keys": [
+            "method",
+            "data",
+            "metrics",
+            "repro"
+          ],
+          "input": 245,
+          "output": 59,
+          "metered": true,
+          "answers": {
+            "method": {
+              "answer": 0,
+              "citation": "missing",
+              "source": ""
+            },
+            "data": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            },
+            "metrics": {
+              "answer": 1,
+              "citation": "missing",
+              "source": ""
+            },
+            "repro": {
+              "answer": 2,
+              "citation": "missing",
+              "source": ""
+            }
+          },
+          "ms": 10313
+        }
+      ],
+      "pred": {
+        "method": 0,
+        "data": 1,
+        "metrics": 1,
+        "repro": 2
+      },
+      "input": 245,
+      "output": 59,
+      "ms": 10313
+    }
+  ],
+  "summary": {
+    "one": {
+      "n": 32,
+      "tp": 9,
+      "fp": 11,
+      "fn": 7,
+      "negatives": 16,
+      "abstain": 8,
+      "correct": 10,
+      "median_ms": 14007.5,
+      "tokens": 2601,
+      "calls": 8,
+      "failed_calls": 0,
+      "unmetered": 0,
+      "missing_items": 0,
+      "decided": 24,
+      "exact": 2,
+      "grounded_correct": 1
+    },
+    "four": {
+      "n": 32,
+      "tp": 9,
+      "fp": 6,
+      "fn": 7,
+      "negatives": 16,
+      "abstain": 3,
+      "correct": 17,
+      "median_ms": 19812.5,
+      "tokens": 7267,
+      "calls": 32,
+      "failed_calls": 0,
+      "unmetered": 0,
+      "missing_items": 0,
+      "decided": 29,
+      "exact": 0,
+      "grounded_correct": 0
+    }
+  }
+}

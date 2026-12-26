@@ -66,7 +66,11 @@ def rescore(path, labels):
             type(v) is not int or v not in (0, 1, 2) for v in row["pred"].values()
         ):
             raise ValueError("预测格式错误")
-    return {m: score([r for r in rows if r["mode"] == m], labels) for m in ("one", "four")}
+    scorer = score
+    if report.get("protocol") == "field-evidence-v3":
+        from .grounded import stats
+        scorer = stats
+    return {m: scorer([r for r in rows if r["mode"] == m], labels) for m in ("one", "four")}
 
 
 if __name__ == "__main__":
