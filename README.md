@@ -84,6 +84,10 @@ A 为对照，B 为实验。失败行标记 `failed`，正常行填 `ok`。默�
 
 ## 可选的 Docker Compose 部署
 
+Windows 用户如需把模型和容器数据留在 D 盘，请先阅读 [D 盘部署说明](docs/windows-docker.md)。通用配置与该配置的模型挂载不同。
+
+[Linux 五服务验收记录](https://github.com/Renee959/HypothesisLab-Personal/actions/runs/51960275395)包含 Redis 队列、SSE、容器重建以及独立库恢复。私有仓库的 Actions 页面可以手动运行 Compose acceptance。
+
 使用 Docker Compose 和 Python 3。在仓库根目录执行，先停止占用 8000 端口的其他实例。
 
 ```sh

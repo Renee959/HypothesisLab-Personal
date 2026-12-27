@@ -7,11 +7,12 @@
 | 主库 | 在临时 PostgreSQL 16.2 上启用 pgvector 0.6.2。完成 SQLite 只读导入、目标行数核对和非空库拒绝测试 |
 | 本地检索 | 实际启动 Ollama，BGE-M3 生成 1024 维向量。跨语言召回和项目隔离通过 |
 | 审查 | Qwen2.5 1.5B 与真实向量检索完成四个视角，一份方案返回 5 条风险。仅验证执行和输出结构，未评价风险准确率 |
-| 异步消费 | 单独启动 Celery 进程，用 fakeredis TCP 服务验证投递、认领、完成与 SSE 终态。Redis Windows 二进制未能在此次环境启动，生产 Redis 运行未验收 |
-| 结果 | Chromium 导入 12 对合成观测，预览、计算、ECharts 和 Plotly 渲染、写入反馈并导出含分析的报告。XLSX 由自动化测试覆盖 |
-| 自动化 | 真实向量环境中 23 项通过，普通无模型环境默认跳过 1 项。DeepSeek 单测使用模拟响应 |
-| 部署 | Windows 本机脚本通过启动检查。Docker Compose 配置解析出 web、worker、postgres、redis、ollama 五个服务。未在此机器启动 Docker 引擎 |
-| 云端 | 先前提供的密钥鉴权返回 401。本轮未重新提交密钥。更换后可按 README 运行单独的真实测试 |
+| 异步消费 | 已在 [GitHub Actions 的 Ubuntu 环境](https://github.com/Renee959/HypothesisLab-Personal/actions/runs/51960275395)用真实 Redis、Celery、PostgreSQL 及 pgvector 完成队列消费、规则审查、SSE 终态和实验报告测试 |
+| 恢复 | 同一验收任务重建 Web 与 Worker 后，用 pg_dump 和 pg_restore 将数据恢复至独立库。原库、恢复库均有 1 个项目、4 个已完成视角、1 条实验记录 |
+| 浏览器 | Chromium 完成新建项目、上传、审查、保存三次引文复核、修改后采纳、实验分析和报告下载。该测试模拟模型响应。云端和本地真实推理分开验证 |
+| 自动化 | 在带真实本地检索的环境中运行 49 项测试，全部通过。测试包含双人标注程序的模拟输入，不代表已有真人评审 |
+| 云端 | 北邮 Flash 用合成方案完成四视角审查，报告列出 6 条风险，6 条引文均可定位。该次运行输入 3,384、输出 4,197 tokens。调试时曾遇到超时和截断 |
+| 部署边界 | 上述 Actions 任务使用隔离卷和空云凭据，没有下载权重。Linux 容器验收不等同于在用户 Windows 上成功安装 Docker Desktop |
 
 ## 复验
 

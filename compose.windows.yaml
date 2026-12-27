@@ -1,0 +1,12 @@
+# Invoke through scripts/desktop.ps1 to check where Docker keeps its virtual disk.
+services:
+  web:
+    volumes: !override
+      - type: bind
+        source: ../DockerData/workspace
+        target: /srv/data
+  ollama:
+    volumes: !override
+      - type: bind
+        source: ./.local/ollama/models
+        target: /root/.ollama/models
