@@ -2,6 +2,12 @@
 
 在个人电脑上用浏览器审查实验方案。FastAPI 提供中文网页和本地接口，项目、资料片段、方案版本、审查记录和实验反馈存放在部署机器上。首次使用可以直接做规则预审，不需要模型、云端密钥或 Windows 运行器。
 
+## 网页工作台与 Agent 评测
+
+[在线工作台](https://hypothesislab-ruimin.sprysouffle9.chatgpt.site/) · [评测中心](https://hypothesislab-ruimin.sprysouffle9.chatgpt.site/#evaluation) · [网页源码与测试](web-workbench/README.md) · [评测方法与实测记录](web-workbench/EVALUATION.md)
+
+网页工作台使用托管身份和 D1 保存个人工作区。访客可运行 12 例合成回归。登录后自动恢复项目和评测历史，付费评测使用当前标签页的个人密钥。网页工作台与下文的 Python 个人部署版各自保存数据，互不读取账户和凭据。
+
 ## 从 Agent 开发角度阅读
 
 [运行机制与评测](docs/agent-engineering.md) · [工具调用](app/agent.py) · [任务认领与引用核验](app/review.py) · [合成用例与结果](benchmarks/results/) · [故障测试](tests/test_agent.py)

@@ -1,0 +1,87 @@
+import worker from '../dist/server/index.js';
+import assert from 'node:assert/strict';
+import {fixture} from './db.mjs';
+const {db,DB}=fixture(),env={DB};
+const origin='https://test.invalid',handles={};
+const request=(name,path='account',method='GET',body,headers={})=>worker.fetch(new Request(origin+'/api/'+path,{method,body,headers:{
+ ...(name?{'oai-authenticated-user-id':name,'oai-authenticated-user-email':name+'@example.invalid'}:{}),
+ origin,'X-HL-Account':handles[name]||'','X-HL-Action':'1',...headers
+}}),env);
+async function load(name){
+ const r=await request(name);assert.equal(r.status,200);const u=await r.json();handles[name]=u.stamp;return u;
+}
+assert.equal((await load('')).authenticated,false);
+for(const p of ['vault','limit','review'])assert.equal((await request('',p)).status,401);
+for(const name of ['alice','bob','carol','dan'])assert.equal((await load(name)).authenticated,true);
+const payload=Buffer.concat([Buffer.from('HLAB1'),Buffer.alloc(160)]).toString('base64');
+const save=(name,rev='new')=>request(name,'vault','PUT',payload,{'X-HL-Revision':rev});
+const first=await save('alice');assert.equal(first.status,200);
+const {revision}=await first.json();
+assert.equal((await save('alice')).status,409);
+assert.equal((await request('bob','vault')).status,404);
+assert.equal((await request('bob','vault','GET',undefined,{'X-HL-Account':handles.alice})).status,409);
+assert.equal((await save('bob',revision)).status,409);
+assert.equal((await request('bob','vault','DELETE',undefined,{'X-HL-Revision':revision})).status,409);
+assert.equal((await (await request('alice','vault')).json()).ciphertext,payload);
+assert.equal((await save('alice',revision)).status,200);
+assert.equal((await request('alice','limit','PUT','9')).status,400);
+assert.equal((await request('alice','limit','PUT','1',{origin:'https://example.org'})).status,403);
+assert.equal((await request('alice','limit','PUT','2')).status,200);
+assert.equal((await load('alice')).limit,2);assert.equal((await load('bob')).limit,8);
+assert.equal(db.prepare('SELECT * FROM my_vaults').get(),undefined);
+assert.throws(()=>db.exec('DELETE FROM lab_vaults'),/owner mismatch/);
+const alice=db.prepare('SELECT owner FROM lab_vaults').get().owner;
+await assert.rejects(DB.batch([DB.prepare('INSERT INTO account_scope VALUES(1,?)').bind('b'.repeat(64)),DB.prepare('UPDATE lab_limits SET daily=7 WHERE owner=?').bind(alice)]),/owner mismatch/);
+assert.equal(db.prepare('SELECT * FROM account_scope').get(),undefined);
+console.log('OK anonymous, ownership, wrong session, stale update, CSRF, SQL rollback');
+const plan={question:"private-question",hypothesis:"h",task_type:"t",dataset:"d",comparison:"c",metrics:"m"};
+const fake=name=>'sk-'+name+'-synthetic-local-test';
+const review=(name,id=crypto.randomUUID(),apiKey=fake(name))=>request(name,'review','POST',JSON.stringify({dimension:'评价指标',plan,apiKey}),{'content-type':'application/json','X-HL-Review':'1','X-HL-Request':id});
+let hits=0,fail=false,credential=[];
+globalThis.fetch=async(url,options)=>{
+ hits++;
+ assert.equal(url,'https://api.deepseek.com/chat/completions');
+ assert.equal(options.redirect,'error');
+ const body=JSON.parse(options.body);
+ assert.equal(body.model,'deepseek-flash');
+ assert(!options.body.includes('synthetic-local-test'));
+ credential.push(options.headers.Authorization);
+ if(fail)return new Response(options.headers.Authorization,{status:401});
+ return Response.json({choices:[{message:{content:'{"findings":[]}'}}],usage:{prompt_tokens:45,completion_tokens:9}});
+};
+// Even obsolete operator settings must never serve as a fallback.
+env.BUPT_API_KEY='fake-disabled-test';env.SHARING_ENABLED='true';
+assert.equal((await review('alice',crypto.randomUUID(),null)).status,400);
+assert.equal((await review('alice',crypto.randomUUID(),'bad')).status,400);
+assert.equal((await review('alice',crypto.randomUUID(),'sk-000000000000\r\nbad')).status,400);
+assert.equal((await review('')).status,401);
+assert.equal((await load('alice')).used,0);
+env.PERSONAL_KEYS_DISABLED='true';
+assert.equal((await review('alice')).status,403);assert.equal(hits,0);
+assert.equal((await load('alice')).calls[0].status,'disabled');
+delete env.PERSONAL_KEYS_DISABLED;
+const id=crypto.randomUUID(),entries=await Promise.all([review('alice',id),review('alice',id)]);
+assert.deepEqual(entries.map(r=>r.status).sort(),[200,409]);
+const batch=await Promise.all(Array.from({length:6},()=>review('alice')));
+assert.equal(batch.filter(x=>x.status===429).length,5);assert.equal(hits,2);
+const a=await load('alice');assert.equal(a.used,2);assert.equal(a.remaining,0);
+assert.equal(a.calls.find(x=>x.status==='success').input_tokens,45);
+assert.equal((await load('bob')).calls.length,0);
+fail=true;const denied=await review('bob');assert.equal(denied.status,502);
+const problem=await denied.json();assert.equal(problem.code,'invalid_key');assert.equal(problem.trace[0].status,'upstream');assert(!JSON.stringify(problem).includes('synthetic-local-test'));
+assert.deepEqual(credential,['alice','alice','bob'].map(n=>'Bearer '+fake(n)));
+assert.equal((await load('bob')).calls[0].status,'upstream');
+assert.equal((await load('bob')).used,1);
+assert.equal((await request('bob','limit','PUT','0')).status,200);
+assert.equal((await review('bob')).status,429);
+fail=false;
+for(let i=0;i<4;i++)assert.equal((await review('carol')).status,200);
+assert.equal((await review('carol')).status,429);
+env.SITE_DAILY_MAX='7';assert.equal((await review('dan')).status,429);
+assert.equal(hits,7);
+assert(!JSON.stringify(db.prepare('SELECT * FROM lab_calls').all()).includes('synthetic-local-test'));
+assert(!JSON.stringify(await load('alice')).includes('synthetic-local-test'));
+console.log('OK personal keys, no fallback, no key in prompt, response or audit');
+assert(!JSON.stringify(db.prepare('SELECT * FROM lab_calls').all()).includes('private-question'));
+assert(!db.prepare('SELECT 1 FROM account_scope').get());
+console.log('OK disabled, atomic quota, replay, metering, audit, rate and global limit');
