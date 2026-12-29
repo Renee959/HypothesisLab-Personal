@@ -20,11 +20,13 @@ function detail(r){
  const c=cases.find(x=>x.id===r.caseId);
  return `<details class="ev-case"><summary><strong>${esc(r.caseId)}　${esc(r.title)}</strong>
  <span>${esc(labels(r.gold))}</span><span>${esc(labels(r.pred))}</span>
- <b class="${r.bad?'ev-warn':'ev-ok'}">${r.failed.length?'执行失败':r.miss.length&&r.extra.length?'误报及漏报':r.miss.length?'漏报':r.extra.length?'误报':r.bad?'取证异常':'一致'}${r.note?' · 已标注':''}</b></summary>
+ <b class="${r.bad?'ev-warn':'ev-ok'}">${r.failed.length?'执行失败':r.miss.length&&r.extra.length?'误报及漏报':r.miss.length?'漏报':r.extra.length?'误报':r.arbitration?.conflicts?'意见分歧':r.bad?'取证异常':'一致'}${r.note?' · 已标注':''}</b></summary>
  <div class="ev-notes">
  ${r.errors.map(e=>`<p class="ev-warn">${esc(e)}</p>`).join('')}
  <p>耗时 ${number(r.ms)} ms　复用视角 ${esc(labels(r.reused))}　检索排名（方法 / 数据 / 指标 / 复现） ${esc(r.ranks.map(n=>n||'—').join(' / '))}</p>
- ${r.findings.map(f=>`<p><strong>${esc(f.title)}</strong>　${esc(f.rationale)} ${(f.evidence||[]).map(e=>'「'+esc(e.quote)+'」').join(' ')}</p>`).join('')}
+ ${r.arbitration?`<p>${number(r.arbitration.raw)} 条原始意见 → ${number(r.arbitration.count)} 项风险 · ${number(r.arbitration.conflicts)} 项分歧</p>
+ ${r.arbitration.groups.map(g=>`<p>${esc(g.title)} · ${number(g.size)} 条 · ${esc(labels(g.contributors))} · ${esc(g.reason)}</p>`).join('')}`:''}
+ ${r.findings.map(f=>`<p><strong>${esc(labels([f.dimension]))} · ${esc(f.title)}</strong>　${esc(f.rationale)} ${(f.evidence||[]).map(e=>'「'+esc(e.quote)+'」').join(' ')}</p>`).join('')}
  ${r.calls.map(x=>`<p>${esc(x.status)} · ${number(x.elapsed)} ms · 输入 ${number(x.input)} / 输出 ${number(x.output)} Token　${x.tools.map(t=>esc(t.name)+' → '+esc(t.sources.join(', ')||'未命中')).join(' ')}</p>`).join('')}
  <details><summary>查看合成方案</summary>${Object.entries(c?.plan||{}).map(([k,v])=>`<p>${fields[k]}　${esc(v||'未填')}</p>`).join('')}</details>
  <label>复核备注<input maxlength="500" placeholder="记录误判原因或修复建议" data-note="${esc(r.caseId)}" value="${esc(r.note)}"></label>
@@ -33,12 +35,15 @@ function detail(r){
 function results(r){
  const s=r.summary;
  const metrics=[['精确率',pct(s.precision)],['召回率',pct(s.recall)],['F1',pct(s.f1)],['完成判断',number(s.total-s.failed)+' / '+number(s.total)],['请求数',number(s.requests)],['Token',number(s.tokens)]];
+ const all=r.rows.every(x=>x.arbitration);
+ const sum=k=>r.rows.reduce((n,x)=>n+x.arbitration[k],0);
  const bad=r.rows.filter(x=>x.bad);
  const comparables=history().filter(x=>x.suite===r.suite&&x.rows.map(y=>y.caseId).join()===r.rows.map(y=>y.caseId).join());
  return `<section class="panel ev-result"><div class="panel-head"><h2>评测记录</h2><button class="btn mini" id="ev-export">导出 JSON</button></div>
  <div class="card-body">
  <select aria-label="历史记录" id="ev-history">${options(history().map(x=>[x.id,label(x)]),r.id)}</select>
  <div class="ev-metrics">${metrics.map(([title,v])=>`<div>${title}<b>${v}</b></div>`).join('')}</div>
+ ${all?`<p>原始意见 ${number(sum('raw'))} 条　合并后 ${number(sum('count'))} 项　分歧 ${number(sum('conflicts'))} 项。下方按原始视角计分，合并不改变模型得分。</p>`:''}
  <p>命中 ${number(s.tp)}　误报 ${number(s.fp)}　漏报 ${number(s.fn)}　正确排除 ${number(s.tn)}　失败 ${number(s.failed)}　总耗时 ${number(r.ms)} ms</p>
  <p>文档召回@3　${pct(s.recall3)}（${number(s.hits)}/${number(s.queries)}）　MRR　${s.mrr==null?'—':Number(s.mrr).toFixed(3)}　引文核验 ${pct(s.grounding)}（${number(s.verified)}/${number(s.cited)}）</p>
  <p>检索工具选择 ${pct(s.selection)}（${number(s.hitsTool)}/${number(s.choices)}）　参数通过率 ${pct(s.parameters)}（${number(s.valid)}/${number(s.attempts)}）</p>

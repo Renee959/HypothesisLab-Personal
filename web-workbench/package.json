@@ -5,6 +5,6 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "validate": "node scripts/validate-artifact.mjs",
-    "test": "node scripts/build.mjs && node scripts/validate-artifact.mjs && node tests/accounts.mjs && node tests/evidence.mjs && node tests/agents.mjs && node tests/sync.mjs && node tests/evaluation.mjs"
+    "test": "node scripts/build.mjs && node scripts/validate-artifact.mjs && node tests/accounts.mjs && node tests/evidence.mjs && node tests/agents.mjs && node tests/sync.mjs && node tests/evaluation.mjs && node tests/arbitration.mjs"
   }
 }

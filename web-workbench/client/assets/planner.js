@@ -1,3 +1,4 @@
+import {arbitrate} from './arbitration.js';
 const depends={
  method:['question','hypothesis','task_type','comparison','controls','dataset','split','training','metrics'],
  data:['question','task_type','dataset','split','controls','comparison'],
@@ -13,12 +14,20 @@ const signature=(items,key)=>JSON.stringify(only(items,key).map(x=>[x.source_id,
 export function planReview(runs,version,model,materials,{full=false,tools=false}={}){
  const prev=version.parent_id&&runs.find(r=>r.version_id===version.parent_id&&r.version.project_id===version.project_id&&r.model===model&&r.flowVersion===flowVersion);
  const base=prev?.version.number||null;
+ const revisit=new Set();
+ if(prev?.arbitration===1){
+  for(const issue of arbitrate(prev.steps.flatMap(s=>s.findings),prev.decisions)){
+   if(issue.conflict||['reject','evidence','defer'].includes(issue.decision?.action)){
+    for(const role of issue.contributors)revisit.add(role);
+   }
+  }
+ }
  const changed=prev?Object.keys(version.content).filter(k=>version.content[k]!==prev.version.content[k]):[];
  const steps=Object.entries(depends).map(([dimension,keys])=>{
   const old=prev?.steps.find(s=>s.dimension===dimension);
   const useTools=Boolean(tools&&model==='DeepSeek'&&only(materials,dimension).some(x=>x.shared));
   const touched=changed.filter(k=>keys.includes(k)||old?.findings.some(f=>f.field===k||f.evidence.some(e=>e.source_id==='plan:'+k)));
-  let reason=full?'完整审查':!prev?'没有同模型的可复用父版本':old?.status!=='completed'?'上次未完成':touched.length?'相关方案字段变化':
+  let reason=full?'完整审查':!prev?'没有同模型的可复用父版本':old?.status!=='completed'?'上次未完成':revisit.has(dimension)?'存在分歧或意见未获采纳':touched.length?'相关方案字段变化':
    useTools!==old.useTools?'取证方式变化':signature(prev.materials||[],dimension)!==signature(materials,dimension)?'证据或授权变化':'';
   const reuse=!reason;
   return {dimension,useTools,touched,reason:reason||'相关字段和证据未变',reused:reuse?base:null,

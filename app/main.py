@@ -113,6 +113,8 @@ def make_report(run, versions, feedback):
         decision = issue["decision"]
         decision_label = label[decision["action"]] if decision else "待处理"
         lines.extend([f"### {issue['title']}", "", f"- {levels[issue['severity']]} · {judgments[issue['judgment']]} · {decision_label}"])
+        if len(issue["proposals"]) > 1:
+            lines.append(f"- {len(issue['proposals'])} 条意见 · {issue.get('reason', '')}")
         if decision and decision["note"]:
             lines.append("- 处理说明 " + decision["note"])
         if decision and decision["replacement"]:
@@ -471,6 +473,8 @@ def create_app(db_path=None, provider=None, rag=None):
             proposal = next((option for option in issue["proposals"] if option["id"] == body.proposal_id), None)
             if body.proposal_id and proposal is None:
                 raise HTTPException(409, "此判断已更新，请刷新后复核")
+            if issue["conflict"] and body.action in ("accept", "edit", "resolve") and (not proposal or not body.note):
+                raise HTTPException(422, "存在分歧，请选择一条意见并填写裁决依据")
             proposed = proposal["replacement"] if proposal else ""
             if body.action == "accept" and not proposed:
                 raise HTTPException(422, "请先选择审查建议。没有可直接写入的内容时，请修改后采纳")

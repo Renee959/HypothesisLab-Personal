@@ -1,4 +1,5 @@
 import hashlib
+import re
 import json
 import os
 import time
@@ -175,24 +176,64 @@ def static_findings(plan):
     ]
 
 
-def group_findings(run_id, findings, decisions):
+_OWNERS = {
+    "hypothesis":"method", "confounding":"method", "baseline":"method", "ablation":"method",
+    "split":"data", "overlap":"data", "coverage":"data", "label":"data",
+    "metric":"metrics", "uncertainty":"metrics", "comparison":"metrics",
+    "config":"repro", "repeatability":"repro", "failure_policy":"repro", "budget":"repro",
+}
+_SELECTIVE = re.compile(r"选择性(?:报告|汇报)|择优报告|(?:只|仅)(?:报告|保留|取|汇报).{0,22}(?:最高|最好|最佳|最优)")
+
+
+def _direct(proposal):
+    return [e["quote"] for e in proposal["evidence"]
+            if e.get("source_id") == "plan:" + proposal["field"] and e.get("quote")]
+
+
+def _disagreements(options):
+    reasons = []
+    for key, label in (("judgment","判断类型不同"), ("severity","风险等级不同"),
+                       ("replacement","改写方案不一致")):
+        if len({p[key].strip() for p in options if p.get(key)}) > 1:
+            reasons.append(label)
+    if len({bool(re.search(r"无需|不存在|未发现|已排除|不应|不建议", p["title"])) for p in options}) > 1:
+        reasons.append("结论方向不同")
+    return reasons
+
+
+def group_findings(run_id, findings, decisions, protected=()):
     groups = {}
+    pinned = set(decisions) | set(protected)
     for finding in findings:
         fingerprint = f"{run_id}:{finding['field']}:{finding['category']}"
         if finding["category"] == "other":
             fingerprint += ":" + finding["title"].strip()
         issue_id = hashlib.sha256(fingerprint.encode()).hexdigest()[:24]
+        # A changed category must not discard earlier user decisions or evidence ratings.
+        if issue_id not in pinned and _SELECTIVE.search(finding["title"]) and _direct(finding):
+            anchor = min(_direct(finding), key=lambda q: (len(q), q))
+            signature = f"{run_id}:{finding['field']}:selective:{anchor}"
+            issue_id = hashlib.sha256(signature.encode()).hexdigest()[:24]
         proposal = dict(finding, id=hashlib.sha256(encode(finding).encode()).hexdigest()[:24])
         proposals = groups.setdefault(issue_id, {})
         proposals[proposal["id"]] = proposal
     items = []
     for issue_id, proposals in groups.items():
-        options = sorted(proposals.values(), key=lambda p: (-SEVERITY[p["severity"]], not bool(p["evidence"]), p["id"]))
+        def priority(p):
+            owner = "metrics" if _SELECTIVE.search(p["title"]) else _OWNERS.get(p["category"])
+            return (not bool(_direct(p)), not bool(p["evidence"]), p["dimension"] != owner,
+                    -SEVERITY[p["severity"]], p["id"])
+        options = sorted(proposals.values(), key=priority)
         decision = decisions.get(issue_id)
         if decision and decision["proposal_id"] and decision["proposal_id"] not in proposals:
             decision = None
-        items.append(dict(options[0], id=issue_id, proposals=options, decision=decision,
-                          conflict=len({p["judgment"] for p in options}) > 1))
+        reasons = _disagreements(options)
+        chosen = (proposals.get(decision["proposal_id"]) if decision and
+                  decision.get("action") in ("accept", "edit", "resolve") else None)
+        reason = ("人工已选择处理意见" if chosen else "、".join(reasons) + "，需人工复核"
+                  if reasons else "按直接依据、主责视角和风险等级排序")
+        items.append(dict(chosen or options[0], id=issue_id, proposals=options, decision=decision,
+                          reason=reason, conflict=bool(reasons)))
     return sorted(items, key=lambda p: (-SEVERITY[p["severity"]], p["field"], p["id"]))
 
 
@@ -216,7 +257,9 @@ def run_view(db, rid):
         status = "failed"
     decisions = {row["issue_id"]: dict(row) for row in db.execute("SELECT * FROM decisions WHERE run_id=?", (rid,))}
     findings = [*static_findings(version["content"]), *(item for step in steps for item in step.pop("findings"))]
-    issues = group_findings(rid, findings, decisions)
+    protected = [r["issue_id"] for r in db.execute(
+        "SELECT DISTINCT issue_id FROM evidence_ratings WHERE run_id=?", (rid,))]
+    issues = group_findings(rid, findings, decisions, protected)
     ratings = {(r["issue_id"], r["proposal_id"]):r["verdict"] for r in db.execute(
         "SELECT issue_id,proposal_id,verdict FROM evidence_ratings WHERE run_id=?", (rid,))}
     review_counts = dict(eligible=0, reviewed=0, supports=0, partial=0, unrelated=0, contradicts=0)

@@ -76,11 +76,12 @@ export async function checkDimension(run,dimension,docs,opts={}) {
   return [rule,...flags,...findings].map(row=>copyFinding(row,dimension,source)).filter(Boolean);
 }
 
+import {arbitrate} from './arbitration.js';
 export function issuesFor(run) {
   const groups=new Map();
   for(const item of run.materials??[]){
    if(item.kind!=='tool'||!item.issue)continue;
-   const risk={...item.issue,id:'tool-'+run.id,dimension:item.roles[0],judgment:'potential',
+   const risk={...item.issue,origin:'calculation',id:'tool-'+run.id,dimension:item.roles[0],judgment:'potential',
     rationale:item.text,replacement:'',evidence:[{source_id:item.source_id,kind:item.kind,name:item.name,locator:item.locator,quote:item.text}]};
    groups.set('tool-'+item.source_id,[risk]);
   }
@@ -92,6 +93,8 @@ export function issuesFor(run) {
       groups.get(id).push(proposal);
     }
   }
+  // Historical saved decisions use the old field/title keys. Keep them addressable.
+  if(run.arbitration===1)return arbitrate([...groups.values()].flat(),run.decisions);
   return Array.from(groups,([id,proposals])=>{
     proposals.sort((a,b)=>severityOrder.indexOf(a.severity)-severityOrder.indexOf(b.severity));
     const decision=Object.hasOwn(run.decisions,id)?run.decisions[id]:null;
@@ -109,9 +112,9 @@ export function reportText(run,revisions,feedback) {
     ...traceText(run),
     "","## 检索与工具记录","",...(run.materials?.length?run.materials.map(x=>'- '+x.name+' / '+x.locator+' · '+x.roles.map(k=>dimensions[k]).join('、')+' · '+(x.shared?'允许发送':'仅本地')+'\n  - '+x.text+(x.detail?'\n  - '+x.detail:'')):['未检索到相关片段或未选择表格。']),
     "","## 审查发现","",...issuesFor(run).flatMap(issue=>[
-      `### ${issue.title}`,`- 人工决定 ${labels[issue.decision?.action??"reset"]}`,
+      `### ${issue.title}`,...(issue.reason?[`- ${issue.proposals.length} 条意见 · ${dimensions[issue.primary]} · ${issue.reason}`]:[]),`- 人工决定 ${labels[issue.decision?.action??"reset"]}`,
       ...[issue.decision?.note,issue.decision?.replacement].filter(Boolean).map(text=>`- ${text}`),
-      ...issue.proposals.flatMap(proposal=>[`- ${dimensions[proposal.dimension]} · ${proposal.rationale}`,
+      ...issue.proposals.flatMap(proposal=>[`- ${dimensions[proposal.dimension]} · ${proposal.title}（${proposal.severity}） · ${proposal.rationale}`,
         ...proposal.evidence.map(ref=>`  - ${ref.name} / ${ref.locator}「${ref.quote}」${ref.url?` <${ref.url}>`:""}`),
         `  - 建议 ${proposal.recommendation}`,`  - 验证 ${proposal.verification}`]),"",
     ]),

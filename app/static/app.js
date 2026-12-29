@@ -430,9 +430,9 @@ function issueDetail(row) {
   const choices=options(row.proposals.map(p=>[p.id,`${state.config.dimensions[p.dimension]}（${judgments[p.judgment]}）`]),picked.id);
   const details=`<div class="detail risk-detail-text">
     <div class="risk-meta">${tag(levels[row.severity],levelClass[row.severity])}<span>${esc(state.fields[row.field])} · ${esc(decisions[issueStatus(row)])}</span></div>
-    ${row.conflict?`<p>${tag("视角存在分歧","high")} 可切换查看各自依据。</p>`:""}
+    ${row.proposals.length>1?`<p>${row.proposals.length} 条意见 · ${esc(row.reason)}。${row.conflict?"采纳或确认处理时请填写依据。":""}</p>`:""}
     <form id="decision-form" class="decision-form"><label for="proposal-picker">审查意见<select id="proposal-picker" name="proposal_id">${choices}</select></label>
-      <div class="proposal"><small>来源 · ${esc(picked.model)}</small><p>${esc(picked.rationale)}</p>
+      <div class="proposal"><small>来源 · ${esc(picked.model)}</small><p>${esc(picked.title)} · ${esc(levels[picked.severity])}</p><p>${esc(picked.rationale)}</p>
         ${picked.evidence.length?picked.evidence.map(evidence).join(""):'<p class="subtle">缺少可核对的引文，请补充依据。</p>'}
         ${picked.evidence.length?`<div class="support-review">
           <label for="support-rating">引文能否支持这条判断？</label>

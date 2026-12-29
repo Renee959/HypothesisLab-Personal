@@ -372,7 +372,7 @@ function preflightView(plan) {
 }
 function issueTable(rows) {
   return table(["风险","等级","判断类型","人工状态"],rows.map(r=>[
-    `<button class="risk-name" type="button" data-action="issue" ${idAttr(r.id)} aria-expanded="${state.page==="audit" && state.iid===r.id}">${esc(r.title)}</button>`,
+    `<button class="risk-name" type="button" data-action="issue" ${idAttr(r.id)} aria-expanded="${state.page==="audit" && state.iid===r.id}">${esc(r.title)}</button>${r.proposals.length>1?tag(r.proposals.length+" 条意见"+(r.conflict?" · 有分歧":" · 已合并"),r.conflict?"high":""):""}`,
     tag(levels[r.severity],levelClass[r.severity]),esc(judgments[r.judgment]),`<span class="status-text">${esc(decisions[issueStatus(r)])}</span>`
   ]),"risk-table");
 }
@@ -399,12 +399,13 @@ function evidence(ref) {
 function issueDetail(row) {
   const picked=row.proposals.find(p=>p.id===(state.proposal??row.decision?.proposal_id))??row.proposals[0];
   const saved=row.decision;
-  const choices=options(row.proposals.map(p=>[p.id,`${state.config.dimensions[p.dimension]}（${judgments[p.judgment]}）`]),picked.id);
+  const choices=options(row.proposals.map(p=>[p.id,`${state.config.dimensions[p.dimension]}（${judgments[p.judgment]} · ${levels[p.severity]}）`]),picked.id);
   const details=`<div class="detail risk-detail-text">
     <div class="risk-meta">${tag(levels[row.severity],levelClass[row.severity])}<span>${esc(state.fields[row.field])} · ${esc(decisions[issueStatus(row)])}</span></div>
-    ${row.conflict?`<p>${tag("视角存在分歧","high")} 可切换查看各自依据。</p>`:""}
+    ${row.reason&&row.proposals.length>1?`<p>${tag(row.conflict?"存在分歧":"合并重复意见",row.conflict?"high":"")} ${esc(row.reason)}。${row.conflict?"采纳或确认处理时请填写依据。":""}</p>`:""}
+    ${row.conflict&&!row.reason?"视角存在分歧，请填写裁决依据。":""}
     <form id="decision-form" class="decision-form"><label for="proposal-picker">审查意见<select id="proposal-picker" name="proposal_id">${choices}</select></label>
-      <div class="proposal"><p>${esc(picked.rationale)}</p>
+      <div class="proposal"><strong>${esc(picked.title)}</strong><p>${esc(picked.rationale)}</p>
         ${picked.evidence.length?picked.evidence.map(evidence).join(""):'<p class="subtle">缺少可核对的引文，请补充依据。</p>'}
         <p><strong>建议修改</strong>　${esc(picked.recommendation)}</p><p><strong>如何验证</strong>　${esc(picked.verification)}</p></div>
       <label>人工决定<select name="action">${options(Object.entries(decisions).filter(([id])=>id!=="accept" || picked.replacement),state.editDecision?.action??saved?.action??"reset")}</select></label>

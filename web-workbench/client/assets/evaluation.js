@@ -1,3 +1,4 @@
+import {summarize} from './arbitration.js';
 import {documentSearch} from './evidence.js';
 import {planReview,flowVersion} from './planner.js';
 import {dimensions,checkDimension} from './browser-review.js?v=web3';
@@ -69,7 +70,7 @@ function materials(plan){
 }
 function version(c){return {id:c.id,number:c===cases[0]?1:2,parent_id:c===cases[0]?null:'E01',project_id:suite,content:c.plan}}
 function parentRun(row,model){
- return {version:version(cases[0]),version_id:'E01',model,flowVersion,materials:materials(base),steps:roles.map(dimension=>({
+ return {arbitration:1,version:version(cases[0]),version_id:'E01',model,flowVersion,materials:materials(base),steps:roles.map(dimension=>({
   dimension,status:row.failed.includes(dimension)?'failed':'completed',useTools:false,findings:row.findings.filter(x=>x.dimension===dimension)
  }))};
 }
@@ -110,8 +111,9 @@ export async function evaluate({mode='fixed',model=ruleModel,prompt='v1',id,hist
    }
   }
   const pred=roles.filter(k=>findings.some(x=>x.dimension===k)),miss=c.gold.filter(k=>!pred.includes(k)&&!failed.includes(k)),extra=pred.filter(k=>!c.gold.includes(k));
-  const bad=!!(failed.length+miss.length+extra.length)||calls.some(x=>(x.verified||0)<(x.citations||0))||tools&&!calls.some(c=>c.tools.some(t=>t.name==='search_documents'));
-  rows.push({caseId:c.id,title:c.title,gold:c.gold,pred,miss,extra,failed,bad,ranks,tools,calls,errors,findings,
+  const arbitration=summarize(findings);
+  const bad=!!arbitration.conflicts||!!(failed.length+miss.length+extra.length)||calls.some(x=>(x.verified||0)<(x.citations||0))||tools&&!calls.some(c=>c.tools.some(t=>t.name==='search_documents'));
+  rows.push({caseId:c.id,title:c.title,gold:c.gold,pred,miss,extra,failed,bad,ranks,tools,calls,errors,findings,arbitration,
    reused:joint?[]:steps.filter(x=>x.reused).map(x=>x.dimension),ms:Math.round(performance.now()-t)});
  }
  return {id:crypto.randomUUID(),created:Date.now(),suite,flowVersion,mode,model,prompt:live?prompt:'rules',parent:previous?.id||null,

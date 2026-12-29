@@ -394,7 +394,7 @@ async function route(path,init) {
         const materials=markSharing(prepare(version.content,state.documents.filter(d=>d.project_id===version.project_id),body.checks),body.allowed,model);
         const workflow=planReview(state.runs,version,model,materials,body);
         if(model!==ruleModel&&workflow.max>(body.budget??4))throw fail("执行计划已改变，请重新确认调用上限。");
-        const run={...workflow,materials,id:uid(),version_id:id,version,model,request_id:body.request_id,created:now(),decisions:{},
+        const run={...workflow,arbitration:1,materials,id:uid(),version_id:id,version,model,request_id:body.request_id,created:now(),decisions:{},
           sources:[],
           };
         state.runs.unshift(run);
@@ -436,6 +436,7 @@ async function route(path,init) {
         const proposal=find(issue.proposals,chosen);
         const note=text(body.note,1500);
         if (!["accept","edit","reject","evidence","defer","resolve","reset"].includes(body.action)) throw fail("请选择处理方式。");
+        if(issue.conflict&&['accept','edit','resolve'].includes(body.action)&&(!note||!body.proposal_id))throw fail("存在分歧，请选择一条意见并填写裁决依据。");
         const needsNote=["reject","evidence","defer","resolve"].includes(body.action);
         if (needsNote && !note) throw fail("请填写处理说明。");
         const replacement=body.action==="accept"?proposal.replacement:body.action==="edit"?text(body.replacement,fieldLimit(issue.field)):"";
