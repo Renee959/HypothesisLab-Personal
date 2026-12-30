@@ -132,7 +132,13 @@ function render() {
       <p class="kicker">实验方案审查</p>
       <h1>先核对方案，<br>再开始实验。</h1>
       <p>从研究假设出发，检查对照条件、数据划分、评价指标与复现设置。</p>
-      <ol class="trace"><li><b>录入方案</b><span>从文档中选取数据来源</span></li><li><b>复核风险</b><span>对照原文，决定如何修改</span></li><li><b>验证修订</b><span>对比方案版本，记录实测结果</span></li></ol>
+      <a class="paper-entry" href="/resnet.html" target="_blank" rel="noopener" aria-label="打开 ResNet 论文演示（新标签页）">
+        <span class="paper-cap">论文演示　/　CVPR 2016</span>
+        <strong>ResNet 的提升来自哪里？</strong>
+        <span>用原论文表 2 核对一次实验归因。</span>
+        <span class="paper-action">开始演示　→</span>
+        <svg viewBox="0 0 124 80" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 52H120M15 52V18H99V42"/><rect x="27" y="36" width="18" height="32" rx="3" fill="#e0eeff"/><rect x="56" y="36" width="18" height="32" rx="3" fill="#e0eeff"/><circle cx="99" cy="52" r="10" fill="#fff"/><path d="M94 52h10m-5-5v10M115 48l5 4-5 4"/></svg>
+      </a>
       <p class="storage">${managed()?"方案与解析内容自动同步至个人账户。":hosted?"访客项目仅在本页保留，请先注册或登录以开启自动保存。":"项目保存在本机。"}</p>
     </section>${panel("新建科研项目",projectForm())}</div>`;
   if (state.project && state.page==="audit" && state.stage==="plan") {
@@ -280,7 +286,7 @@ function versionBar(extra="") {
   return `<div class="control picker"><label for="version-picker">方案版本</label><select id="version-picker" ${version()?"":"disabled"}>${versionOptions(state.vid)}</select>${extra}</div>`;
 }
 function dashboard() {
-  $("actions").innerHTML=btn("open-audit","打开方案审查","primary")+
+  $("actions").innerHTML='<a class="btn" href="/resnet.html" target="_blank" rel="noopener">ResNet 论文演示 ↗</a>'+btn("open-audit","打开方案审查","primary")+
     (version()?go("experiments","登记实验结果",""):"");
   const plan=version();
   const risks=state.run?.issues.filter(pending) ?? [];

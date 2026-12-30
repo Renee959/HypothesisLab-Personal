@@ -657,3 +657,13 @@ dialog::backdrop {background:rgb(13 27 49 / 32%)}
 #eval-center .ev-form label{width:100%}
 #eval-center select{width:100%}
 }
+
+.paper-entry{position:relative;display:grid;gap:6px;margin:26px 0 18px;padding:18px 20px;color:#445974;text-decoration:none;border-radius:16px;border:1px solid #bed7f7;background:linear-gradient(112deg,#f9fcff,#e4f0ff);font-size:13px;line-height:1.55}
+.paper-entry strong{font-size:clamp(16px,1.3vw,19px);font-weight:650;color:#162f50}
+.paper-cap{font-size:12px;letter-spacing:.06em;color:#486c99}
+.paper-entry svg{position:absolute;width:22%;right:5%;bottom:8%;color:#3277ce}
+.paper-action{margin-top:7px;color:#125ebc;font-weight:650;font-size:14px}
+.paper-entry:hover,.paper-entry:focus-visible{border-color:#4385d6;box-shadow:0 6px 22px #134c9d12}
+@media(max-width:600px){.paper-entry{padding:12px 14px;margin:16px 0 12px;gap:2px}.paper-entry svg{max-width:65px;bottom:5px}}
+
+@media(min-width:980px) and (max-height:800px){.start-grid{margin:0 auto}.start-grid .panel{padding-block:0}.start-grid .form{row-gap:10px}}

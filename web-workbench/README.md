@@ -2,6 +2,12 @@
 
 打开[工作台](https://hypothesislab-ruimin.sprysouffle9.chatgpt.site/)或进入[评测中心](https://hypothesislab-ruimin.sprysouffle9.chatgpt.site/#evaluation)。访客可以在本页导入文件、做规则审查和评测。访客数据不会在登录时自动带入，请在跳转前下载加密备份。
 
+## 首页演示
+
+[ResNet 对照实验](https://hypothesislab-ruimin.sprysouffle9.chatgpt.site/resnet.html)使用 [He 等人的论文表 2](https://arxiv.org/pdf/1512.03385#page=5)。错误归因由演示草稿引入。审查意见预设，浏览器执行检索、仲裁、差值计算和报告生成。演示独立于账户，不需要密钥，不重新训练网络。
+
+在本目录执行 `node scripts/offline-demo.mjs` 可生成单文件离线演示 `dist/HypothesisLab-ResNet.html`。仅访问论文原文或在线工作台需要联网。
+
 ## 个人工作区
 
 点击「注册 / 登录」，通过 ChatGPT 验证身份。首次成功进入工作区时自动建档。再次用同一账户登录，恢复项目、已解析的文字和表格、方案草稿和版本、审查过程、人工决定、实验反馈及评测历史。未提交的新建表单、未提交的反馈、原始二进制附件、API Key 和备份密码不在同步范围内。刷新中断的审查需要手动重试，避免重复付费。
