@@ -14,6 +14,12 @@ assert.deepEqual(next().steps.filter(x=>!x.reused).map(x=>x.dimension),['repro']
 assert.equal(next([],{full:true}).min,4);
 assert.equal(next([],{}, {...previous,flowVersion:'old'}).min,4);
 assert.equal(next([],{}, {...previous,version:{...parent,project_id:'other'}}).min,4);
+const training={...child,content:{...plan,training:'在测试集上调参，仅保留最高结果。'}};
+const reviewNotes=planReview([previous],training,'DeepSeek',[]);
+assert.deepEqual(reviewNotes.steps.filter(s=>!s.reused).map(s=>s.dimension),['method','data','metrics','repro']);
+const noAnchor=structuredClone(previous);
+noAnchor.steps[2].findings=[{field:'metrics',judgment:'insufficient',evidence:[]}];
+assert.equal(next([],{},noAnchor).steps[2].reused,null);
 const failed=structuredClone(previous);failed.steps[0].status='failed';assert.equal(next([],{},failed).min,2);
 const dep=structuredClone(previous);dep.steps[1].findings=[{field:'dataset',evidence:[{source_id:'plan:constraints'}]}];
 assert.equal(next([],{},dep).min,2);

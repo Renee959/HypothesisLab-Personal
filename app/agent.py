@@ -13,7 +13,7 @@ from .retrieval import QUERIES, keyword_ranks
 from .rules import RULE_MODEL, check_rules
 from .store import encode
 
-VERSION = "review-tools-v2"
+VERSION = "review-tools-v3"
 MAX_ACTIONS = 2
 
 

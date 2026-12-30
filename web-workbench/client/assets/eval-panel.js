@@ -1,3 +1,4 @@
+import {probe} from './probe-summary.js';
 import {study} from './study-data.js';
 import {evaluate,cases,suite,modes,requiredCalls,prior} from './evaluation.js';
 import {hasKey,session,ruleModel,syncSession} from './browser-models.js?v=web3';
@@ -11,7 +12,7 @@ const labels=arr=>arr.map(x=>Object.hasOwn(dimensions,x)?dimensions[x]:'未知')
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 const history=()=>snapshot().evaluations;
-let config={model:ruleModel,mode:'joint',prompt:'v2',id:'E03',tools:false};
+let config={model:ruleModel,mode:'joint',prompt:'v4',id:'E03',tools:false};
 let selected,onlyBad=false,working=false,message='';
 const options=(items,key)=>items.map(([v,t])=>`<option value="${esc(v)}" ${key===v?'selected':''}>${esc(t)}</option>`).join('');
 const current=()=>history().find(h=>h.id===selected)||history()[0];
@@ -83,6 +84,23 @@ function studyPanel(){
  <p>本批任务的风险描述明确，三种策略得分相同。实验只测风险分类，未评估检索、引文和建议质量，不能推断真实科研任务的准确率。</p>
  </div></section>`;
 }
+function probePanel(){
+ const rows=Object.entries(probe.runs).map(([version,{full:s,tokens}])=>`<tr><th scope="row">${version}</th><td>${s.correct}/${s.total}</td><td>${s.failed}</td><td>${s.fp}</td><td>${s.fn}</td><td>${pct(s.f1)}</td><td>${tokens.toLocaleString('en-US')}</td></tr>`).join('');
+ const {v2,v4}=probe.paired;
+ const compare=probe.runs.v4.cases.map((c,i)=>{
+  const value=x=>labels(x.pred)+(x.failed.length?'（失败：'+labels(x.failed)+'）':'');
+  return `<tr><th scope="row">${esc(c.id)}</th><td>${esc(labels(c.gold))}</td><td>${esc(value(probe.runs.v2.cases[i]))}</td><td>${esc(value(c))}</td></tr>`;
+ }).join('');
+ return `<section class="panel ev-study" id="probe-review"><div class="panel-head"><h2>四视角审查实测</h2><span>20 份合成方案 · 每版 80 项判断</span></div>
+ <div class="card-body">
+ <p>在 v2 和 v4 都完成的 ${v4.total} 项判断中，误报从 ${v2.fp} 项降至 ${v4.fp} 项，F1 从 ${pct(v2.f1)} 升至 ${pct(v4.f1)}。每条意见按原始视角计分，合并前就能看出重复报告。</p>
+ <div class="study-scroll"><table><thead><tr><th>版本</th><th>答对 / 全部</th><th>失败</th><th>误报</th><th>漏报</th><th>完成项 F1</th><th>Token</th></tr></thead><tbody>${rows}</tbody></table></div>
+ <p>同一模型和输入，每版各跑一次。v4 细分职责，简化回复，单次输出上限从 2,048 提高到 4,096。失败不算答对，误报、漏报和 F1 只统计完成项。合成样例用于调试，不代表真实科研场景的准确率。</p>
+ <details><summary>查看 20 份方案的判定与两处分歧</summary>
+ <p>X06 把没有说明划分种子推断成没有记录。X07 提到十次运行，运行设置只写了五个种子，原标签未标复现风险。两项均按原标签计为误报。</p>
+ <div class="study-scroll"><table><thead><tr><th>编号</th><th>设计标签</th><th>v2</th><th>v4</th></tr></thead><tbody>${compare}</tbody></table></div></details>
+ </div></section>`;
+}
 export function evaluationPanel(){
  const live=config.model==='DeepSeek',r=current();
  return `<div id="eval-center"><section class="panel">
@@ -92,7 +110,7 @@ export function evaluationPanel(){
  <fieldset class="ev-form" ${working?'disabled':''}>
  <label>评测方式<select id="ev-model">${options([[ruleModel,'规则回归 · 无费用'],['DeepSeek','DeepSeek · 个人密钥']],config.model)}</select></label>
  ${live?`<label>策略<select id="ev-mode">${options(Object.entries(modes),config.mode)}</select></label>
- <label>提示词<select id="ev-prompt">${options([['v1','v1 基础审查'],['v2','v2 核对排除条件']],config.prompt)}</select></label>
+ <label>提示词<select id="ev-prompt">${options([['v1','v1 基础审查'],['v2','v2 核对排除条件'],['v3','v3 主责与反证核查'],['v4','v4 分视角核查（默认）']],config.prompt)}</select></label>
  <label>样例<select id="ev-id">${options(cases.map(c=>[c.id,c.id+' '+c.title]),config.id)}</select></label>`:''}
  <button class="btn primary" id="ev-run">${working?'评测中…':live?'运行单例':'运行 12 例对比'}</button>
  </fieldset>
@@ -101,9 +119,9 @@ export function evaluationPanel(){
  (config.mode==='dynamic'?'先用同版提示词对 E01 进行固定审查，再选其余样例。复用的判断也参与评分。':'')+'本轮最多 '+cost()+' 次付费请求。'+(hasKey()?'':'请先登录并设置个人密钥。')}</p>
  <details><summary>判定口径与限制</summary><p>按方案和视角统计。一个视角报告至少一项风险即为阳性。失败单列，不计入精确率、召回率和 F1。无分母显示 —。合成标签由设计者指定，不能代表真实科研准确率。</p>
  <p>每个视角在六段合成资料中有一个目标来源。召回@3 与 MRR 衡量本地检索。引文核验只检查出处和连续原文。启用工具时统计主动检索的样例比例，以及通过参数校验的调用占比。未返回用量时不估算 Token。</p>
- <p>v1 要求核对方案并提供原文。v2 增加对排除条件的核查，要求单一主责视角，排除纯优化建议。动态复审的耗时和用量不包含父版本。</p></details>
+ <p>v1 要求核对方案并提供原文。v2 增加对排除条件的核查，要求单一主责视角，排除纯优化建议。v3 按问题根因划分主责，复核否定语境、历史修正和目标字段引文。v4 对四视角分别限定范围和排除条件，联合审查沿用综合提示词。动态复审的耗时和用量不包含父版本。</p></details>
  <p role="status" class="ev-warn">${esc(message)}</p>
- </div></section>${r?results(r):''}${studyPanel()}</div>`;
+ </div></section>${r?results(r):''}${probePanel()}${studyPanel()}</div>`;
 }
 function repaint(){if($('eval-center'))$('eval-center').outerHTML=evaluationPanel()}
 async function start(){

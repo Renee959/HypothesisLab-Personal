@@ -2,6 +2,14 @@
 
 [查看三轮结果与局限](../web-workbench/EVALUATION.md) · [评测中心](https://hypothesislab-ruimin.sprysouffle9.chatgpt.site/#evaluation) · [原始实验记录](../benchmarks/results/heldout-v2.json)
 
+## 在线审查链路与批量评测的区别
+
+[网页四视角实测](../web-workbench/EVALUATION.md)使用 20 份合成方案，包含检索片段、四次独立模型调用、引文校验与输出解析。下方 60 例研究中的架构对比只要求输出二元标签，两次实验的样本和分母不同。
+
+- [v2](../benchmarks/results/worker-v2.json)、[v3](../benchmarks/results/worker-v3.json)、[v4](../benchmarks/results/worker-v4.json) 保留方案编号、输入摘要、视角、题名、引用、错误与用量。每版 80 个请求，共计 387,965 Token。只使用合成案例。
+- 在仓库根目录运行 `python -m benchmarks.review_probe --compare` 可离线校验输入一致性、成功交集及分数。运行 `python -m benchmarks.review_probe --export` 按实测文件重新生成前端摘要。
+- 如需付费复测，在独立副本里进入 web-workbench 执行 `node scripts/build.mjs`，在副本移走对应的 worker-v4.json 后回到仓库根目录运行 `python -m benchmarks.review_probe --paid v4`。请先核对网关、额度和测试模型。每次运行会提交 80 个合成请求。旧版可改用 v2 或 v3，避免覆盖历史记录。模型具有随机性，重新运行得到的结果可能不同。
+
 ## 复核一个结论
 
 1. 在评测中心选择「跨任务评测集」，筛选「分歧」。对照 H47 和 H51 的数据划分原文，确认判定依赖哪些未写明的前提。

@@ -54,5 +54,15 @@ class PersonalTests(unittest.TestCase):
             report = client.get(f"/api/runs/{rid}/report")
             self.assertIn(RULE_MODEL, report.text)
 
+    def test_review_precision(self):
+        for field,role,bad,clean in [
+            ("controls","data","根据测试集得分选择阈值","不得在测试集上调参"),
+            ("training","repro","运行环境及依赖未保存","已排除未记录随机种子的运行"),
+            ("comparison","method","基线用逻辑回归，实验组加入标题且用决策树","基线用逻辑回归，实验组加入标题且用逻辑回归"),
+            ("metrics","metrics","只用推理耗时评价分类质量","不采用仅保留最高分的做法"),
+        ]:
+            self.assertTrue(check_rules({field:bad},role))
+            self.assertFalse(check_rules({field:clean},role))
+
     def test_negation(self):
         self.assertFalse(check_rules({"metrics": "不要仅报告最佳准确率。"}, "metrics"))

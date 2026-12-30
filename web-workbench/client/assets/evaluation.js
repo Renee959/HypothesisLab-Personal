@@ -82,7 +82,7 @@ export function requiredCalls(history,prompt,id){
  if(!previous||!c||c===cases[0])return 4;
  return planReview([parentRun(previous.rows[0],'DeepSeek')],version(c),'DeepSeek',materials(c.plan)).max;
 }
-export async function evaluate({mode='fixed',model=ruleModel,prompt='v1',id,history=[],tools=false}={}){
+export async function evaluate({mode='fixed',model=ruleModel,prompt='v4',id,history=[],tools=false}={}){
  const live=model==='DeepSeek',joint=mode==='joint',dynamic=mode==='dynamic',gen=keyGeneration();
  if(!Object.hasOwn(modes,mode)||(!live&&joint)||tools&&(!joint||!live)||live&&!cases.some(c=>c.id===id))throw Error('请选择有效的评测配置。');
  const previous=live&&dynamic?prior(history,prompt):null;

@@ -45,6 +45,27 @@ function copyFinding(raw,dimension,sources) {
   };
 }
 
+const additionalChecks=[
+  ["data", ["split", "controls", "training"], "split", "(?:测试集|测试数据|测试样本)(?:上|中|的|来|用于|参与|进行|反复|直接|宏\\s*F1|得分|表现|结果|准确率|\\s){0,6}(?:调参|调优|优化阈值|(?:选择|挑选|筛选)(?:最优|最佳|模型|阈值|参数|超参|C\\b|\\s*C\\b|学习率)|确定阈值|拟合(?:标准化|归一化|预处理))", "测试数据可能参与选参或拟合", "用训练集拟合预处理器，在验证集选参，锁定测试集。", "核对拟合、选参及最终评估的样本编号。"],
+  ["method", ["comparison"], "confounding", "同时(?:更换|改变|调整|修改)[^。；\\n]{0,28}(?:和|与|及|、)[^。；\\n]{1,45}|(?:新增|额外加入|增加|添加)[^。；\\n]{1,22}(?:同时|且|还将)[^。；\\n]{0,14}(?:扩增|模型|训练轮数|学习率|优化器)", "多项条件同时改变，需核对归因范围", "若要判断单个因素的贡献，增加单因素对照。", "检查两组配置差异和实验目标。"],
+  ["metrics", ["metrics"], "metric", "(?:仅用|只用|仅以|只以|唯一(?:的)?评价(?:量|指标)(?:是|为))[^。；\\n]{0,12}(?:耗时|时延|延迟|内存占用|吞吐量|算力|运行时间)", "资源指标无法单独验证预测质量", "增加直接对应研究目标的质量指标，资源消耗单独汇报。", "对照研究假设与实际计分字段。"],
+  ["repro", ["training"], "config", "(?:环境|依赖|配置|参数|版本|种子)[^。；\\n，]{0,12}(?:未留档|无记录|未保存|未记录|丢失|无法还原)|(?:删除|未保存|不保留|未保留)(?:全部|所有|运行|训练|环境|模型|实验|的){0,4}(?:配置|参数|依赖|版本|种子)", "运行配置缺乏可追溯记录", "归档完整配置、依赖版本与随机状态。", "在独立环境中复核运行记录。"],
+  ["method", ["comparison"], "baseline", "(?:基线|对照组?)[^。；\\n]{1,52}(?:实验组|处理组)[^。；\\n]{1,52}", "基线模型与输入特征同时改变", "固定模型和训练条件，单独比较特征变化。", "核对两组模型类型与输入字段。"]
+];
+function modelSwap(text){
+ const pair=text.split(/实验组|处理组/);
+ const family=/逻辑回归|随机森林|线性回归|决策树|支持向量机|神经网络|XGBoost|SVM|BERT|ResNet/gi;
+ const names=pair.map(x=>x.match(family)?.map(v=>v.toLowerCase())||[]);
+ return names.length===2&&names.every(x=>x.length===1)&&names[0][0]!==names[1][0]&&/(?:增加|新增|加入|额外|、|特征)/.test(pair[1]);
+}
+// Check the local clause, not unrelated negations elsewhere in the paragraph.
+function activeClaim(text,match){
+ const prefix=text.slice(0,match.index).split(/[。；！？\n，,]/).pop().trim();
+ const tail=text.slice(match.index+match[0].length).split(/[。；！？\n，,]/)[0];
+ if(/(?:禁止|避免|不应|不要|不得|不能|不再|请勿|严禁|不可|并非|没有|并不|排除|过滤掉|剔除|不采用|不允许|杜绝|防止|从未|不使用|拒绝)(?:了|将|所有|任何|出现|的做法|在|用|对|使用|把|将会|直接|再|“|「|\s)*$/.test(prefix))return false;
+ if(/^(?:的)?(?:运行|样本|做法|情况)?(?:均|已|全部|均已|一律)?(?:排除|禁止|剔除|作废|不纳入|不允许)/.test(tail))return false;
+ return !(/(?:过去|旧版|原方案|此前|早期|曾经)/.test(prefix)&&/(?:现在|现已|此次|当前|改为|本次)/.test(text.slice(match.index)));
+}
 export async function checkDimension(run,dimension,docs,opts={}) {
   const [field,title,recommendation]=checks[dimension];
   const source=Object.entries(run.version.content)
@@ -59,18 +80,29 @@ export async function checkDimension(run,dimension,docs,opts={}) {
   const flags=[];
   const add=(field,title,pattern,recommendation,verification)=>{
     const ref=source.find(s=>s.field===field);
-    const quote=ref?.text.match(pattern)?.[0];
+    if(!ref)return;
+    const match=[...ref.text.matchAll(new RegExp(pattern,'g'))].find(m=>activeClaim(ref.text,m));
+    const quote=match?.[0],start=match?Math.max(0,match.index-60):0;
     if (quote) flags.push({field,title,recommendation,verification,severity:dimension==="repro"?"medium":"high",judgment:"potential",
-      rationale:"请核对方案中的这段表述是否会影响结论。",evidence:[{source_id:ref.source_id,quote:ref.text.slice(0,240)}]});
+      rationale:"请核对方案中的这段表述是否会影响结论。",evidence:[{source_id:ref.source_id,quote:ref.text.slice(start,start+240)}]});
   };
   if(run.model===ruleModel) {
+    for(const [role,fieldsToCheck,category,pattern,label,advice,verify] of additionalChecks){
+      if(role!==dimension)continue;
+      const plan=run.version.content;
+      if(category==='metric'&&!/(分类|预测质量|准确率|召回率|宏平均|F1|精度|误差)/i.test([plan.question,plan.hypothesis,plan.metrics].join(' ')))continue;
+      if(category==='metric'&&/(?:降低|缩短|减少|优化|比较|改善).{0,10}(?:耗时|时延|延迟|内存|算力|运行时间)/.test(plan.question))continue;
+      if(category==='baseline'&&!modelSwap(plan.comparison||''))continue;
+      if(role==='method'&&/(?:仅比较整体|不归因|不作单因素|不分析单项)/.test(plan.comparison))continue;
+      for(const key of fieldsToCheck) add(key,label,new RegExp(pattern),advice,verify);
+    }
     if(dimension==="data") add("split","检查预处理是否使用了测试数据",/先(?:在|对|用)?(?:全量|全部|完整)数据.{0,14}(?:归一化|标准化).{0,10}(?:再|后).{0,6}(?:划分|切分)/,
       "先划分数据，在训练集上拟合预处理参数。","核查拟合时使用的样本编号。");
     if(dimension==="method" && /(?:单轮|一轮|1轮)/.test(run.version.content.comparison) && /(?:多轮|三轮|3轮)/.test(run.version.content.comparison)) add("comparison","索引和诊断轮数可能同时变化",/(?:单轮|一轮|1轮).{0,60}索引.{0,50}(?:多轮|三轮|3轮)|索引.{0,20}(?:单轮|一轮|1轮).{0,60}索引.{0,20}(?:多轮|三轮|3轮)/,
       "固定诊断轮数，再单独比较两种索引。","在相同轮数下比较主指标。");
     if(dimension==="metrics") add("metrics","仅报告最优结果可能高估效果",/(?:只|仅)(?:报告|保留|记录|取).{0,8}(?:最高|最佳|最好|最优)/,
       "预先确定汇总方式，报告多次运行的分布。","逐次复核全部运行记录。");
-    if(dimension==="repro") add("training","随机种子未固定或未记录",/(?:不固定|不记录|未记录|未固定)随机种子/,
+    if(dimension==="repro") add("training","随机种子未固定或未记录",/(?:不固定|不记录|未记录|未固定)(?:随机)?种子/,
       "保存各次运行的种子及环境版本。","用相同配置复跑一次。");
   }
   return [rule,...flags,...findings].map(row=>copyFinding(row,dimension,source)).filter(Boolean);

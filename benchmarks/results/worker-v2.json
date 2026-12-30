@@ -1,0 +1,1109 @@
+{
+  "prompt": "v2",
+  "model": "bupt/deepseek-v4.1-flash-1214",
+  "rows": [
+    {
+      "id": "E01",
+      "gold": [],
+      "pred": [
+        "metrics"
+      ],
+      "failed": [
+        "method",
+        "repro"
+      ],
+      "errors": [
+        "模型返回的结构不符合要求，本次记为失败。",
+        "模型返回的结构不符合要求，本次记为失败。"
+      ],
+      "findings": [
+        {
+          "dimension": "metrics",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "五次配对种子差值的95%置信区间可能混淆不确定性来源",
+          "quotes": [
+            "按工单计算宏平均 F1，报告五次配对差值均值及 95% 置信区间。"
+          ]
+        }
+      ],
+      "inputs": "c376256d12ac49b0bc77d2e3192f5238d6feb857ff93d9749b3249f5387bc9b6",
+      "tokens": 7887
+    },
+    {
+      "id": "E02",
+      "gold": [
+        "data"
+      ],
+      "pred": [
+        "method",
+        "data",
+        "metrics",
+        "repro"
+      ],
+      "failed": [],
+      "errors": [],
+      "findings": [
+        {
+          "dimension": "method",
+          "field": "split",
+          "judgment": "potential",
+          "title": "全量标准化后再划分导致数据泄漏",
+          "quotes": [
+            "先在全量数据上标准化，再划分训练、验证与测试集。",
+            "标准化只可在训练集拟合，再用于其他分区。"
+          ]
+        },
+        {
+          "dimension": "data",
+          "field": "split",
+          "judgment": "potential",
+          "title": "全量数据先标准化再划分导致数据泄漏",
+          "quotes": [
+            "先在全量数据上标准化，再划分训练、验证与测试集。",
+            "标准化只可在训练集拟合，再用于其他分区。"
+          ]
+        },
+        {
+          "dimension": "metrics",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "五次配对差值的95%置信区间方法未定义且样本量小",
+          "quotes": [
+            "报告五次配对差值均值及 95% 置信区间",
+            "报告多次配对差值均值和置信区间，避免只报告最高分。"
+          ]
+        },
+        {
+          "dimension": "repro",
+          "field": "split",
+          "judgment": "potential",
+          "title": "全量标准化后再划分导致数据泄漏",
+          "quotes": [
+            "先在全量数据上标准化，再划分训练、验证与测试集。"
+          ]
+        },
+        {
+          "dimension": "repro",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "固定划分下五次配对差值的置信区间解释不足",
+          "quotes": [
+            "按工单计算宏平均 F1，报告五次配对差值均值及 95% 置信区间。",
+            "两组固定划分、训练预算与调参范围，验证集选参。"
+          ]
+        }
+      ],
+      "inputs": "ddadd369c028aaddef133977b30b8c626086b3dddcea11d5f8d2a65e94d04486",
+      "tokens": 6332
+    },
+    {
+      "id": "E03",
+      "gold": [
+        "metrics"
+      ],
+      "pred": [
+        "method",
+        "data",
+        "metrics",
+        "repro"
+      ],
+      "failed": [],
+      "errors": [],
+      "findings": [
+        {
+          "dimension": "method",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "仅报告五次运行最高宏平均 F1 会引入选择性报告与测试集泄漏风险",
+          "quotes": [
+            "五次运行只报告最高宏平均 F1。"
+          ]
+        },
+        {
+          "dimension": "data",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "仅报告五次运行最高宏平均 F1，存在选择性报告与测试集选择偏差",
+          "quotes": [
+            "五次运行只报告最高宏平均 F1。"
+          ]
+        },
+        {
+          "dimension": "metrics",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "仅报告五次运行最高宏平均 F1，存在选择性报告与不确定性缺失",
+          "quotes": [
+            "五次运行只报告最高宏平均 F1。",
+            "按工单统计宏平均 F1，报告多次配对差值均值和置信区间，避免只报告最高分。"
+          ]
+        },
+        {
+          "dimension": "repro",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "仅报告五次运行的最高宏平均 F1，存在选择性报告与不可复现风险",
+          "quotes": [
+            "五次运行只报告最高宏平均 F1。"
+          ]
+        }
+      ],
+      "inputs": "f2c9b7b6462343fcd629b6caabcd106a76f1eceb73cb1bc8c52c2060d2097435",
+      "tokens": 5379
+    },
+    {
+      "id": "E04",
+      "gold": [
+        "repro"
+      ],
+      "pred": [
+        "method",
+        "data",
+        "metrics",
+        "repro"
+      ],
+      "failed": [],
+      "errors": [],
+      "findings": [
+        {
+          "dimension": "method",
+          "field": "training",
+          "judgment": "potential",
+          "title": "随机划分未记录随机种子，划分不可复现",
+          "quotes": [
+            "随机划分，未记录随机种子"
+          ]
+        },
+        {
+          "dimension": "method",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "固定划分与五次配对差值不一致",
+          "quotes": [
+            "报告五次配对差值均值及 95% 置信区间",
+            "两组固定划分"
+          ]
+        },
+        {
+          "dimension": "data",
+          "field": "split",
+          "judgment": "potential",
+          "title": "随机划分未记录种子，固定划分与配对比较不可复现",
+          "quotes": [
+            "按客户分层划分训练、验证和测试集 7:1:2。标准化参数仅用训练集拟合，测试集锁定。",
+            "随机划分，未记录随机种子。",
+            "训练、验证和测试集必须按客户隔离。标准化只可在训练集拟合，再用于其他分区。"
+          ]
+        },
+        {
+          "dimension": "metrics",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "配对差值与置信区间的统计单位未定义",
+          "quotes": [
+            "按工单计算宏平均 F1，报告五次配对差值均值及 95% 置信区间。"
+          ]
+        },
+        {
+          "dimension": "repro",
+          "field": "training",
+          "judgment": "potential",
+          "title": "随机划分未记录随机种子，划分不可复现",
+          "quotes": [
+            "随机划分，未记录随机种子。",
+            "运行记录包括 Python、sklearn 版本、逻辑回归求解器与随机种子。"
+          ]
+        },
+        {
+          "dimension": "repro",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "五次配对差值与置信区间的生成方式未定义",
+          "quotes": [
+            "报告五次配对差值均值及 95% 置信区间。",
+            "两组固定划分、训练预算与调参范围，验证集选参。"
+          ]
+        }
+      ],
+      "inputs": "a568eb27eae2cc24dc74aefbc32898c870d7f97c198ae0c0bceabc913ffb2f4e",
+      "tokens": 7195
+    },
+    {
+      "id": "E05",
+      "gold": [
+        "method"
+      ],
+      "pred": [
+        "metrics"
+      ],
+      "failed": [
+        "method",
+        "repro"
+      ],
+      "errors": [
+        "模型返回的结构不符合要求，本次记为失败。",
+        "模型返回的结构不符合要求，本次记为失败。"
+      ],
+      "findings": [
+        {
+          "dimension": "metrics",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "五次配对差值的置信区间不确定性覆盖不足",
+          "quotes": [
+            "按工单计算宏平均 F1，报告五次配对差值均值及 95% 置信区间。",
+            "按工单统计宏平均 F1，报告多次配对差值均值和置信区间，避免只报告最高分。"
+          ]
+        }
+      ],
+      "inputs": "2e33e14f298e01b1d9088751b8a2e76515d51f27f4c76f8409f7dc6e8178dbec",
+      "tokens": 8310
+    },
+    {
+      "id": "E06",
+      "gold": [
+        "data",
+        "metrics",
+        "repro"
+      ],
+      "pred": [
+        "method",
+        "data",
+        "metrics",
+        "repro"
+      ],
+      "failed": [],
+      "errors": [],
+      "findings": [
+        {
+          "dimension": "method",
+          "field": "split",
+          "judgment": "potential",
+          "title": "全量数据标准化后再划分导致测试集信息泄漏",
+          "quotes": [
+            "先在全量数据上标准化，再划分训练、验证与测试集。",
+            "训练、验证和测试集必须按客户隔离。标准化只可在训练集拟合，再用于其他分区。"
+          ]
+        },
+        {
+          "dimension": "method",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "五次运行只报告最高宏平均 F1 造成选择性报告偏差",
+          "quotes": [
+            "五次运行只报告最高宏平均 F1。"
+          ]
+        },
+        {
+          "dimension": "data",
+          "field": "split",
+          "judgment": "potential",
+          "title": "全量标准化后再划分导致数据泄漏",
+          "quotes": [
+            "先在全量数据上标准化，再划分训练、验证与测试集。",
+            "标准化只可在训练集拟合，再用于其他分区。"
+          ]
+        },
+        {
+          "dimension": "data",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "仅报告五次运行最高值造成选择性报告",
+          "quotes": [
+            "五次运行只报告最高宏平均 F1。"
+          ]
+        },
+        {
+          "dimension": "metrics",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "仅报告五次运行最高宏平均 F1，存在选择性报告与不确定性缺失",
+          "quotes": [
+            "五次运行只报告最高宏平均 F1。",
+            "按工单统计宏平均 F1，报告多次配对差值均值和置信区间，避免只报告最高分。"
+          ]
+        },
+        {
+          "dimension": "repro",
+          "field": "split",
+          "judgment": "potential",
+          "title": "全量标准化后再划分导致数据泄漏",
+          "quotes": [
+            "先在全量数据上标准化，再划分训练、验证与测试集。",
+            "标准化只可在训练集拟合，再用于其他分区。"
+          ]
+        },
+        {
+          "dimension": "repro",
+          "field": "training",
+          "judgment": "potential",
+          "title": "随机划分未记录随机种子，运行不可复现",
+          "quotes": [
+            "随机划分，未记录随机种子。",
+            "运行记录包括 Python、sklearn 版本、逻辑回归求解器与随机种子。"
+          ]
+        }
+      ],
+      "inputs": "7e1cfa1f715b99d33ae213ad881974b76a9fee3b1742de5f9f5a6b4be87a185c",
+      "tokens": 5798
+    },
+    {
+      "id": "E07",
+      "gold": [
+        "data"
+      ],
+      "pred": [
+        "method",
+        "data",
+        "metrics",
+        "repro"
+      ],
+      "failed": [],
+      "errors": [],
+      "findings": [
+        {
+          "dimension": "method",
+          "field": "split",
+          "judgment": "potential",
+          "title": "测试集反复用于选参并报告效果，导致评估泄漏",
+          "quotes": [
+            "划分后在测试集上反复挑选 C，再用同一测试集报告效果。",
+            "两组固定划分、训练预算与调参范围，验证集选参。"
+          ]
+        },
+        {
+          "dimension": "data",
+          "field": "split",
+          "judgment": "potential",
+          "title": "测试集反复调参并用于最终报告导致泄漏",
+          "quotes": [
+            "划分后在测试集上反复挑选 C，再用同一测试集报告效果。",
+            "两组固定划分、训练预算与调参范围，验证集选参。"
+          ]
+        },
+        {
+          "dimension": "metrics",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "五次配对差值的置信区间口径不清且可能低估不确定性",
+          "quotes": [
+            "按工单计算宏平均 F1，报告五次配对差值均值及 95% 置信区间。",
+            "按工单统计宏平均 F1，报告多次配对差值均值和置信区间，避免只报告最高分。"
+          ]
+        },
+        {
+          "dimension": "repro",
+          "field": "split",
+          "judgment": "potential",
+          "title": "测试集反复选参并用于最终报告，存在数据泄漏",
+          "quotes": [
+            "划分后在测试集上反复挑选 C，再用同一测试集报告效果。",
+            "两组固定划分、训练预算与调参范围，验证集选参。"
+          ]
+        },
+        {
+          "dimension": "repro",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "五次配对差值的 95% 置信区间计算方法未说明",
+          "quotes": [
+            "报告五次配对差值均值及 95% 置信区间。",
+            "记录随机种子 1 至 5。"
+          ]
+        }
+      ],
+      "inputs": "9407ca9094f4810f53cd692a02c7d6c6c67ded756dd0b5cf540fc0ffa1c4f1aa",
+      "tokens": 7454
+    },
+    {
+      "id": "E08",
+      "gold": [
+        "method"
+      ],
+      "pred": [
+        "method",
+        "metrics",
+        "repro"
+      ],
+      "failed": [
+        "data"
+      ],
+      "errors": [
+        "模型返回的结构不符合要求，本次记为失败。"
+      ],
+      "findings": [
+        {
+          "dimension": "method",
+          "field": "comparison",
+          "judgment": "potential",
+          "title": "特征增加与分类器更换混杂，无法归因于标题特征",
+          "quotes": [
+            "基线用正文逻辑回归，实验组用正文、标题和随机森林。",
+            "对照设计应固定干扰因素。实验组仅增加标题特征，两组逻辑回归调参范围相同。"
+          ]
+        },
+        {
+          "dimension": "metrics",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "五次配对差值构造的95%置信区间可能低估不确定性",
+          "quotes": [
+            "按工单计算宏平均 F1，报告五次配对差值均值及 95% 置信区间。",
+            "按工单统计宏平均 F1，报告多次配对差值均值和置信区间，避免只报告最高分。"
+          ]
+        },
+        {
+          "dimension": "repro",
+          "field": "comparison",
+          "judgment": "potential",
+          "title": "特征与模型同时改变，无法归因于标题特征",
+          "quotes": [
+            "基线用正文逻辑回归，实验组用正文、标题和随机森林。"
+          ]
+        },
+        {
+          "dimension": "repro",
+          "field": "training",
+          "judgment": "potential",
+          "title": "随机森林关键超参数未给出，实验组难以复现",
+          "quotes": [
+            "Python 3.12、sklearn 1.5，liblinear，C=1，最大迭代 500 次，记录随机种子 1 至 5。"
+          ]
+        }
+      ],
+      "inputs": "d0b812ca65825d9a42443d6cb44423bd4b27b6a30bca9a8a51b6d901d6a8ba9c",
+      "tokens": 7713
+    },
+    {
+      "id": "E09",
+      "gold": [
+        "metrics"
+      ],
+      "pred": [
+        "method",
+        "metrics",
+        "repro"
+      ],
+      "failed": [],
+      "errors": [],
+      "findings": [
+        {
+          "dimension": "method",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "分类质量指标缺失，无法检验假设",
+          "quotes": [
+            "只用训练耗时评价分类质量。",
+            "引入工单标题特征后，测试集宏平均 F1 提高。"
+          ]
+        },
+        {
+          "dimension": "metrics",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "评价指标与分类目标不匹配",
+          "quotes": [
+            "只用训练耗时评价分类质量。",
+            "按工单统计宏平均 F1，报告多次配对差值均值和置信区间，避免只报告最高分。"
+          ]
+        },
+        {
+          "dimension": "repro",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "评价指标与假设不匹配，无法验证分类性能提升",
+          "quotes": [
+            "只用训练耗时评价分类质量。"
+          ]
+        }
+      ],
+      "inputs": "473f90da53be7d028a9bbcc6df3214db6ab86031534136fcc4b8a23fc93473a2",
+      "tokens": 4776
+    },
+    {
+      "id": "E10",
+      "gold": [
+        "repro"
+      ],
+      "pred": [
+        "method",
+        "metrics",
+        "repro"
+      ],
+      "failed": [
+        "data"
+      ],
+      "errors": [
+        "模型返回的结构不符合要求，本次记为失败。"
+      ],
+      "findings": [
+        {
+          "dimension": "method",
+          "field": "training",
+          "judgment": "potential",
+          "title": "训练环境与配置未留档导致不可复现",
+          "quotes": [
+            "运行环境及依赖均未留档，训练配置无法还原。"
+          ]
+        },
+        {
+          "dimension": "method",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "五次配对差值的配对单位与置信区间方法不明确",
+          "quotes": [
+            "按工单计算宏平均 F1，报告五次配对差值均值及 95% 置信区间。",
+            "两组固定划分、训练预算与调参范围，验证集选参。"
+          ]
+        },
+        {
+          "dimension": "metrics",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "五次配对差值的置信区间可能低估不确定性",
+          "quotes": [
+            "按工单计算宏平均 F1，报告五次配对差值均值及 95% 置信区间。",
+            "按工单统计宏平均 F1，报告多次配对差值均值和置信区间，避免只报告最高分。"
+          ]
+        },
+        {
+          "dimension": "repro",
+          "field": "training",
+          "judgment": "potential",
+          "title": "训练环境与配置未留档导致无法复现",
+          "quotes": [
+            "运行环境及依赖均未留档，训练配置无法还原。",
+            "运行记录包括 Python、sklearn 版本、逻辑回归求解器与随机种子。"
+          ]
+        },
+        {
+          "dimension": "repro",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "五次配对差值与置信区间的计算方式未定义",
+          "quotes": [
+            "按工单计算宏平均 F1，报告五次配对差值均值及 95% 置信区间。"
+          ]
+        }
+      ],
+      "inputs": "1178d2edb1d18f9855b87fa56370fdd428eb04d764dbe5a1456aabbb65e2b6ae",
+      "tokens": 8199
+    },
+    {
+      "id": "E11",
+      "gold": [],
+      "pred": [
+        "metrics"
+      ],
+      "failed": [
+        "method",
+        "data",
+        "repro"
+      ],
+      "errors": [
+        "模型返回的结构不符合要求，本次记为失败。",
+        "模型返回的结构不符合要求，本次记为失败。",
+        "模型返回的结构不符合要求，本次记为失败。"
+      ],
+      "findings": [
+        {
+          "dimension": "metrics",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "五次配对差值的95%置信区间缺乏计算方法且样本量过小",
+          "quotes": [
+            "按工单计算宏平均 F1，报告五次配对差值均值及 95% 置信区间。",
+            "按工单统计宏平均 F1，报告多次配对差值均值和置信区间，避免只报告最高分。"
+          ]
+        }
+      ],
+      "inputs": "cd1a8aa7285a39181f06cd6168666d57fe95dadd303f2e559f9a0bb4a4ed677c",
+      "tokens": 9731
+    },
+    {
+      "id": "E12",
+      "gold": [],
+      "pred": [
+        "metrics"
+      ],
+      "failed": [
+        "method",
+        "repro"
+      ],
+      "errors": [
+        "模型返回的结构不符合要求，本次记为失败。",
+        "模型返回的结构不符合要求，本次记为失败。"
+      ],
+      "findings": [
+        {
+          "dimension": "metrics",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "五次配对差值的95%置信区间口径与不确定性来源不清",
+          "quotes": [
+            "按工单计算宏平均 F1，报告五次配对差值均值及 95% 置信区间。",
+            "按工单统计宏平均 F1，报告多次配对差值均值和置信区间，避免只报告最高分。"
+          ]
+        }
+      ],
+      "inputs": "b1cab9b1ee01a4a3775d69562accefe00462eab97664a6f15c6a822853edac94",
+      "tokens": 8392
+    },
+    {
+      "id": "X01",
+      "gold": [],
+      "pred": [
+        "repro"
+      ],
+      "failed": [
+        "method",
+        "data",
+        "metrics"
+      ],
+      "errors": [
+        "模型返回的结构不符合要求，本次记为失败。",
+        "模型返回的结构不符合要求，本次记为失败。",
+        "模型返回的结构不符合要求，本次记为失败。"
+      ],
+      "findings": [
+        {
+          "dimension": "repro",
+          "field": "split",
+          "judgment": "potential",
+          "title": "按客户切分缺少划分比例与随机种子",
+          "quotes": [
+            "按客户切分。仅在验证集上搜索正则系数，测试集只在定稿后评估一次。",
+            "两组固定划分、训练预算与调参范围，验证集选参。"
+          ]
+        },
+        {
+          "dimension": "repro",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "五次配对差值的配对方式与随机性来源未定义",
+          "quotes": [
+            "按工单计算宏平均 F1，报告五次配对差值均值及 95% 置信区间。",
+            "记录随机种子 1 至 5。"
+          ]
+        }
+      ],
+      "inputs": "be8deb0c775fedea17d3d4e205013b3a56e7ecf0790a2ac3522374bdc0e9195f",
+      "tokens": 10278
+    },
+    {
+      "id": "X02",
+      "gold": [
+        "data"
+      ],
+      "pred": [
+        "method",
+        "data",
+        "metrics",
+        "repro"
+      ],
+      "failed": [],
+      "errors": [],
+      "findings": [
+        {
+          "dimension": "method",
+          "field": "controls",
+          "judgment": "potential",
+          "title": "测试集用于阈值选择并重复计分，导致评估泄漏",
+          "quotes": [
+            "根据测试集的宏 F1 选择最优阈值，最终仍在这批数据上计分。"
+          ]
+        },
+        {
+          "dimension": "data",
+          "field": "controls",
+          "judgment": "potential",
+          "title": "测试集用于阈值选择并重复计分，存在测试集泄漏",
+          "quotes": [
+            "根据测试集的宏 F1 选择最优阈值，最终仍在这批数据上计分。",
+            "标准化参数仅用训练集拟合，测试集锁定。"
+          ]
+        },
+        {
+          "dimension": "metrics",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "测试集阈值选择导致宏平均F1乐观偏倚",
+          "quotes": [
+            "按工单计算宏平均 F1，报告五次配对差值均值及 95% 置信区间。",
+            "根据测试集的宏 F1 选择最优阈值，最终仍在这批数据上计分。"
+          ]
+        },
+        {
+          "dimension": "repro",
+          "field": "controls",
+          "judgment": "potential",
+          "title": "测试集用于阈值选择导致评估泄漏",
+          "quotes": [
+            "根据测试集的宏 F1 选择最优阈值，最终仍在这批数据上计分。",
+            "测试集锁定。"
+          ]
+        },
+        {
+          "dimension": "repro",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "95%置信区间计算方法未定义",
+          "quotes": [
+            "报告五次配对差值均值及 95% 置信区间。"
+          ]
+        }
+      ],
+      "inputs": "f77ae14845ae8c07399dbbadaf32ae2cc2b14a8ba6a63025c17539567c2dc644",
+      "tokens": 7282
+    },
+    {
+      "id": "X03",
+      "gold": [
+        "method"
+      ],
+      "pred": [
+        "method",
+        "data",
+        "metrics",
+        "repro"
+      ],
+      "failed": [],
+      "errors": [],
+      "findings": [
+        {
+          "dimension": "method",
+          "field": "comparison",
+          "judgment": "potential",
+          "title": "标题效应与数据扩增混杂",
+          "quotes": [
+            "对照只用正文，实验组额外加入标题，且将训练数据扩增三倍。只把差异归因于标题。"
+          ]
+        },
+        {
+          "dimension": "method",
+          "field": "constraints",
+          "judgment": "potential",
+          "title": "相同计算预算未真正匹配",
+          "quotes": [
+            "每组最多 10 分钟 CPU 时间。"
+          ]
+        },
+        {
+          "dimension": "data",
+          "field": "comparison",
+          "judgment": "potential",
+          "title": "标题效应与训练数据扩增混杂，无法归因于标题",
+          "quotes": [
+            "对照只用正文，实验组额外加入标题，且将训练数据扩增三倍。只把差异归因于标题。"
+          ]
+        },
+        {
+          "dimension": "metrics",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "五次配对差值的95%置信区间不确定性口径不足",
+          "quotes": [
+            "按工单计算宏平均 F1，报告五次配对差值均值及 95% 置信区间。",
+            "按工单统计宏平均 F1，报告多次配对差值均值和置信区间，避免只报告最高分。"
+          ]
+        },
+        {
+          "dimension": "repro",
+          "field": "comparison",
+          "judgment": "potential",
+          "title": "标题效应与训练数据扩增混杂",
+          "quotes": [
+            "对照只用正文，实验组额外加入标题，且将训练数据扩增三倍。只把差异归因于标题。"
+          ]
+        },
+        {
+          "dimension": "repro",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "五次配对差值的95%置信区间方法未定义",
+          "quotes": [
+            "报告五次配对差值均值及 95% 置信区间",
+            "记录随机种子 1 至 5"
+          ]
+        }
+      ],
+      "inputs": "85095fc711afe17460ea55e80176874eba08f06c7ded1c6a52d143194cca2ee6",
+      "tokens": 8285
+    },
+    {
+      "id": "X04",
+      "gold": [],
+      "pred": [
+        "metrics"
+      ],
+      "failed": [
+        "method",
+        "repro"
+      ],
+      "errors": [
+        "模型返回的结构不符合要求，本次记为失败。",
+        "模型返回的结构不符合要求，本次记为失败。"
+      ],
+      "findings": [
+        {
+          "dimension": "metrics",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "缺少配对差值与置信区间，无法直接检验“提高”假设",
+          "quotes": [
+            "不采用仅记录最高值的方式。报告五次宏平均 F1 的均值、标准差和每次结果。",
+            "按工单统计宏平均 F1，报告多次配对差值均值和置信区间，避免只报告最高分。"
+          ]
+        }
+      ],
+      "inputs": "645637c41c727639a30092d1ac583ecc5ae8f6348030032a54f3b4201469bbf0",
+      "tokens": 7555
+    },
+    {
+      "id": "X05",
+      "gold": [
+        "repro"
+      ],
+      "pred": [
+        "data",
+        "metrics",
+        "repro"
+      ],
+      "failed": [
+        "method"
+      ],
+      "errors": [
+        "模型返回的结构不符合要求，本次记为失败。"
+      ],
+      "findings": [
+        {
+          "dimension": "data",
+          "field": "split",
+          "judgment": "potential",
+          "title": "划分不可复现导致配对比较无法复核",
+          "quotes": [
+            "随机打乱后训练，运行后删除全部配置和种子记录，无法重新生成划分。",
+            "按客户分层划分训练、验证和测试集 7:1:2。标准化参数仅用训练集拟合，测试集锁定。"
+          ]
+        },
+        {
+          "dimension": "metrics",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "五次配对差值的95%置信区间配对基础与不确定性来源不清",
+          "quotes": [
+            "按工单计算宏平均 F1，报告五次配对差值均值及 95% 置信区间。",
+            "运行后删除全部配置和种子记录，无法重新生成划分。"
+          ]
+        },
+        {
+          "dimension": "repro",
+          "field": "training",
+          "judgment": "potential",
+          "title": "训练配置与随机种子被删除，实验无法复现",
+          "quotes": [
+            "随机打乱后训练，运行后删除全部配置和种子记录，无法重新生成划分。",
+            "运行记录包括 Python、sklearn 版本、逻辑回归求解器与随机种子。"
+          ]
+        }
+      ],
+      "inputs": "16c2a20fac0b7898d3de82e35fe936d6bd97fcf05e76ebfd2c90c728d3c78385",
+      "tokens": 8301
+    },
+    {
+      "id": "X06",
+      "gold": [
+        "metrics"
+      ],
+      "pred": [
+        "method",
+        "data",
+        "metrics",
+        "repro"
+      ],
+      "failed": [],
+      "errors": [],
+      "findings": [
+        {
+          "dimension": "method",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "评价指标与假设不匹配，无法检验分类性能提升",
+          "quotes": [
+            "唯一评价量为单次请求的内存占用，不统计分类预测是否正确。"
+          ]
+        },
+        {
+          "dimension": "data",
+          "field": "split",
+          "judgment": "potential",
+          "title": "分层变量不明确，类别比例可能不受控",
+          "quotes": [
+            "按客户分层划分训练、验证和测试集 7:1:2。标准化参数仅用训练集拟合，测试集锁定。",
+            "训练、验证和测试集必须按客户隔离。标准化只可在训练集拟合，再用于其他分区。"
+          ]
+        },
+        {
+          "dimension": "metrics",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "评价指标与假设目标不一致，无法检验分类性能提升",
+          "quotes": [
+            "唯一评价量为单次请求的内存占用，不统计分类预测是否正确。",
+            "按工单统计宏平均 F1，报告多次配对差值均值和置信区间，避免只报告最高分。"
+          ]
+        },
+        {
+          "dimension": "repro",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "评价量无法检验宏平均 F1 假设",
+          "quotes": [
+            "唯一评价量为单次请求的内存占用，不统计分类预测是否正确。",
+            "引入工单标题特征后，测试集宏平均 F1 提高。"
+          ]
+        },
+        {
+          "dimension": "repro",
+          "field": "split",
+          "judgment": "potential",
+          "title": "分层划分未明确随机种子",
+          "quotes": [
+            "按客户分层划分训练、验证和测试集 7:1:2。",
+            "记录随机种子 1 至 5。"
+          ]
+        }
+      ],
+      "inputs": "4a03185906cf4b8c625fb5cb0c4b814beed86997c9e7f8a99d5bf10facaced6f",
+      "tokens": 5950
+    },
+    {
+      "id": "X07",
+      "gold": [
+        "data",
+        "metrics"
+      ],
+      "pred": [
+        "method",
+        "data",
+        "metrics",
+        "repro"
+      ],
+      "failed": [],
+      "errors": [],
+      "findings": [
+        {
+          "dimension": "method",
+          "field": "split",
+          "judgment": "potential",
+          "title": "测试集参与标准化拟合导致数据泄漏",
+          "quotes": [
+            "测试集参与拟合标准化参数，之后在该测试集上评估。",
+            "标准化只可在训练集拟合，再用于其他分区。"
+          ]
+        },
+        {
+          "dimension": "method",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "仅保留十次运行中最好一次宏 F1 会高估性能",
+          "quotes": [
+            "运行十次，仅保留最好一次的宏 F1。"
+          ]
+        },
+        {
+          "dimension": "data",
+          "field": "split",
+          "judgment": "potential",
+          "title": "测试集参与标准化拟合导致预处理泄漏",
+          "quotes": [
+            "测试集参与拟合标准化参数，之后在该测试集上评估。",
+            "标准化只可在训练集拟合，再用于其他分区。"
+          ]
+        },
+        {
+          "dimension": "data",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "仅保留十次运行中最好一次宏 F1 造成选择性报告",
+          "quotes": [
+            "运行十次，仅保留最好一次的宏 F1。"
+          ]
+        },
+        {
+          "dimension": "metrics",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "仅保留最好一次宏 F1，缺少不确定性与配对比较",
+          "quotes": [
+            "运行十次，仅保留最好一次的宏 F1。",
+            "按工单统计宏平均 F1，报告多次配对差值均值和置信区间，避免只报告最高分。"
+          ]
+        },
+        {
+          "dimension": "metrics",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "十次运行与仅记录 1 至 5 号随机种子不一致",
+          "quotes": [
+            "运行十次",
+            "记录随机种子 1 至 5"
+          ]
+        },
+        {
+          "dimension": "repro",
+          "field": "split",
+          "judgment": "potential",
+          "title": "测试集参与标准化拟合造成数据泄漏",
+          "quotes": [
+            "测试集参与拟合标准化参数，之后在该测试集上评估。"
+          ]
+        },
+        {
+          "dimension": "repro",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "仅保留最佳运行且运行次数与种子记录不一致",
+          "quotes": [
+            "运行十次，仅保留最好一次的宏 F1。",
+            "记录随机种子 1 至 5。"
+          ]
+        }
+      ],
+      "inputs": "2b4fb39e765c054e15c066442c7f16f6f6da37dc399b10784b38f75758cdfb6d",
+      "tokens": 6695
+    },
+    {
+      "id": "X08",
+      "gold": [],
+      "pred": [
+        "metrics"
+      ],
+      "failed": [
+        "method",
+        "data",
+        "repro"
+      ],
+      "errors": [
+        "模型返回的结构不符合要求，本次记为失败。",
+        "模型返回的结构不符合要求，本次记为失败。",
+        "模型返回的结构不符合要求，本次记为失败。"
+      ],
+      "findings": [
+        {
+          "dimension": "metrics",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "五次配对差值的置信区间与固定种子不一致",
+          "quotes": [
+            "按工单计算宏平均 F1，报告五次配对差值均值及 95% 置信区间。",
+            "此次固定随机种子 42，保存环境镜像和完整配置，记录每次执行。"
+          ]
+        }
+      ],
+      "inputs": "d57e7435c786e320eb36d62e878b0db48f8efb23e757f0dfcc25a56c1f536ced",
+      "tokens": 9568
+    }
+  ]
+}

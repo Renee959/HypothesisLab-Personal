@@ -5,7 +5,18 @@ const depends={
  metrics:['question','hypothesis','task_type','metrics','comparison','dataset','split'],
  repro:['question','task_type','dataset','split','training','constraints','controls','comparison']
 };
-export const flowVersion='review-3';
+// People often write leakage or reporting choices in the training notes.
+// Consider both sides of an edit so deleting a risk also clears its stale finding.
+const mentions={
+ method:/对照组|基线模型|混杂|同时(?:调整|改变|更换)|归因|confound|baseline/i,
+ data:/测试集|测试数据|留出集|泄漏|跨集|同一(?:用户|患者|说话人)|test set|holdout|leakage/i,
+ metrics:/选择性报告|(?:只|仅)(?:报告|保留|记录|取)|主指标|宏平均|微平均|cherry.pick/i,
+ repro:/随机种子|运行配置|环境版本|依赖版本|复现环境|random seed/i
+};
+function affects(role,k,before,after){
+ return depends[role].includes(k)||[before,after].some(t=>mentions[role].test(t||''));
+}
+export const flowVersion='review-4';
 export function markSharing(items,allowed,model){
  return items.map(x=>({...x,shared:model==='DeepSeek'&&Boolean(allowed?.some(y=>y.source_id===x.source_id&&y.text===x.text&&y.roles.join()===x.roles.join()))}));
 }
@@ -35,7 +46,7 @@ export function recall(runs,version,model,materials,versions=[],now=Date.now()){
     if(!Number.isFinite(age)||age<0||age>90*86400000||d.action==='reset')continue;
     const roles=g.contributors;
     const relevant=[g.field,...roles.flatMap(r=>depends[r]||[])];
-    if(relevant.some(k=>dirty.has(k)))continue;
+    if(relevant.some(k=>dirty.has(k))||roles.some(r=>[...dirty].some(k=>affects(r,k,v.content[k],version.content[k]))))continue;
     if(roles.some(k=>signature(run.materials||[],k)!==signature(materials,k)))continue;
     const retry=g.proposals.some(unsupported)||g.conflict||['reject','evidence','defer'].includes(d.action);
     matches.push({number:v.number,title:g.title,action:d.action,roles,retry});
@@ -59,11 +70,11 @@ export function planReview(runs,version,model,materials,{full=false,tools=false,
   }
  }
  const changed=prev?Object.keys(version.content).filter(k=>version.content[k]!==prev.version.content[k]):[];
- const steps=Object.entries(depends).map(([dimension,keys])=>{
+ const steps=Object.keys(depends).map(dimension=>{
   const old=prev?.steps.find(s=>s.dimension===dimension);
   const useTools=Boolean(tools&&model==='DeepSeek'&&only(materials,dimension).some(x=>x.shared));
-  const touched=changed.filter(k=>keys.includes(k)||old?.findings.some(f=>f.field===k||f.evidence.some(e=>e.source_id==='plan:'+k)));
-  let reason=full?'完整审查':!prev?'没有同模型的可复用父版本':old?.status!=='completed'?'上次未完成':revisit.has(dimension)?'存在分歧或意见未获采纳':touched.length?'相关方案字段变化':
+  const touched=changed.filter(k=>affects(dimension,k,prev.version.content[k],version.content[k])||old?.findings.some(f=>f.field===k||f.evidence.some(e=>e.source_id==='plan:'+k)));
+  let reason=full?'完整审查':!prev?'没有同模型的可复用父版本':old?.status!=='completed'?'上次未完成':old.findings.some(f=>f.judgment==='insufficient'&&prev.version.content[f.field]?.trim())?'上次证据不足':revisit.has(dimension)?'存在分歧或意见未获采纳':touched.length?'相关方案字段变化':
    useTools!==old.useTools?'取证方式变化':signature(prev.materials||[],dimension)!==signature(materials,dimension)?'证据或授权变化':'';
   const reuse=!reason;
   return {dimension,useTools,touched,reason:reason||'相关字段和证据未变',reused:reuse?base:null,

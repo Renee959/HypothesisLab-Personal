@@ -51,7 +51,7 @@ export async function reviewWithModel(model,dimension,source,opts={}){
  if(model!=="DeepSeek"||!hasKey())throw Object.assign(Error(),{publicMessage:'请在审查方式中填写自己的 DeepSeek API Key。',halt:true});
  const plan=Object.fromEntries(source.filter(s=>s.kind==="plan").map(s=>[s.field,s.text]));
  const evidence=source.filter(x=>x.kind!=='plan'&&x.shared===true).map(({source_id,text})=>({source_id,text}));
- const data=await secured('/api/review','POST',JSON.stringify({dimension,plan,evidence,promptVersion:opts.promptVersion,useTools:opts.useTools===true,apiKey:personalKey}),{'Content-Type':'application/json','X-HL-Review':'1','X-HL-Request':crypto.randomUUID()});
+ const data=await secured('/api/review','POST',JSON.stringify({dimension,plan,evidence,promptVersion:opts.promptVersion??"v4",useTools:opts.useTools===true,apiKey:personalKey}),{'Content-Type':'application/json','X-HL-Review':'1','X-HL-Request':crypto.randomUUID()});
  if(opts.calls)opts.calls.push(...(data.trace||[]));
  return data.findings;
 }

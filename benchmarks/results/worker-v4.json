@@ -1,0 +1,575 @@
+{
+  "prompt": "v4",
+  "model": "bupt/deepseek-v4.1-flash-1214",
+  "rows": [
+    {
+      "id": "E01",
+      "gold": [],
+      "pred": [],
+      "failed": [],
+      "errors": [],
+      "findings": [],
+      "inputs": "c376256d12ac49b0bc77d2e3192f5238d6feb857ff93d9749b3249f5387bc9b6",
+      "finish": [
+        "stop",
+        "stop",
+        "stop",
+        "stop"
+      ],
+      "tokens": 3267
+    },
+    {
+      "id": "E02",
+      "gold": [
+        "data"
+      ],
+      "pred": [
+        "data"
+      ],
+      "failed": [],
+      "errors": [],
+      "findings": [
+        {
+          "dimension": "data",
+          "field": "split",
+          "judgment": "potential",
+          "title": "标准化在全量数据上拟合后再划分，验证/测试信息进入预处理",
+          "quotes": [
+            "先在全量数据上标准化，再划分训练、验证与测试集。"
+          ]
+        }
+      ],
+      "inputs": "ddadd369c028aaddef133977b30b8c626086b3dddcea11d5f8d2a65e94d04486",
+      "finish": [
+        "stop",
+        "stop",
+        "stop",
+        "stop"
+      ],
+      "tokens": 3705
+    },
+    {
+      "id": "E03",
+      "gold": [
+        "metrics"
+      ],
+      "pred": [
+        "metrics"
+      ],
+      "failed": [],
+      "errors": [],
+      "findings": [
+        {
+          "dimension": "metrics",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "只报告五次运行中的最高宏平均 F1",
+          "quotes": [
+            "五次运行只报告最高宏平均 F1。"
+          ]
+        }
+      ],
+      "inputs": "f2c9b7b6462343fcd629b6caabcd106a76f1eceb73cb1bc8c52c2060d2097435",
+      "finish": [
+        "stop",
+        "stop",
+        "stop",
+        "stop"
+      ],
+      "tokens": 3082
+    },
+    {
+      "id": "E04",
+      "gold": [
+        "repro"
+      ],
+      "pred": [
+        "repro"
+      ],
+      "failed": [],
+      "errors": [],
+      "findings": [
+        {
+          "dimension": "repro",
+          "field": "training",
+          "judgment": "potential",
+          "title": "随机种子未记录，运行不可复现",
+          "quotes": [
+            "随机划分，未记录随机种子"
+          ]
+        }
+      ],
+      "inputs": "a568eb27eae2cc24dc74aefbc32898c870d7f97c198ae0c0bceabc913ffb2f4e",
+      "finish": [
+        "stop",
+        "stop",
+        "stop",
+        "stop"
+      ],
+      "tokens": 3279
+    },
+    {
+      "id": "E05",
+      "gold": [
+        "method"
+      ],
+      "pred": [
+        "method"
+      ],
+      "failed": [],
+      "errors": [],
+      "findings": [
+        {
+          "dimension": "method",
+          "field": "controls",
+          "judgment": "insufficient",
+          "title": "控制条件待补充",
+          "quotes": []
+        }
+      ],
+      "inputs": "2e33e14f298e01b1d9088751b8a2e76515d51f27f4c76f8409f7dc6e8178dbec",
+      "finish": [
+        "stop",
+        "stop",
+        "stop",
+        "stop"
+      ],
+      "tokens": 2732
+    },
+    {
+      "id": "E06",
+      "gold": [
+        "data",
+        "metrics",
+        "repro"
+      ],
+      "pred": [
+        "data",
+        "metrics",
+        "repro"
+      ],
+      "failed": [],
+      "errors": [],
+      "findings": [
+        {
+          "dimension": "data",
+          "field": "split",
+          "judgment": "potential",
+          "title": "全量数据先标准化再划分，测试/验证信息泄漏",
+          "quotes": [
+            "先在全量数据上标准化，再划分训练、验证与测试集。"
+          ]
+        },
+        {
+          "dimension": "metrics",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "只报告五次运行中的最高宏平均 F1",
+          "quotes": [
+            "五次运行只报告最高宏平均 F1。"
+          ]
+        },
+        {
+          "dimension": "repro",
+          "field": "training",
+          "judgment": "potential",
+          "title": "随机划分未记录随机种子",
+          "quotes": [
+            "随机划分，未记录随机种子。"
+          ]
+        }
+      ],
+      "inputs": "7e1cfa1f715b99d33ae213ad881974b76a9fee3b1742de5f9f5a6b4be87a185c",
+      "finish": [
+        "stop",
+        "stop",
+        "stop",
+        "stop"
+      ],
+      "tokens": 4231
+    },
+    {
+      "id": "E07",
+      "gold": [
+        "data"
+      ],
+      "pred": [
+        "data"
+      ],
+      "failed": [],
+      "errors": [],
+      "findings": [
+        {
+          "dimension": "data",
+          "field": "split",
+          "judgment": "potential",
+          "title": "测试集被反复用于选参并报告效果",
+          "quotes": [
+            "划分后在测试集上反复挑选 C，再用同一测试集报告效果。"
+          ]
+        }
+      ],
+      "inputs": "9407ca9094f4810f53cd692a02c7d6c6c67ded756dd0b5cf540fc0ffa1c4f1aa",
+      "finish": [
+        "stop",
+        "stop",
+        "stop",
+        "stop"
+      ],
+      "tokens": 3693
+    },
+    {
+      "id": "E08",
+      "gold": [
+        "method"
+      ],
+      "pred": [
+        "method"
+      ],
+      "failed": [],
+      "errors": [],
+      "findings": [
+        {
+          "dimension": "method",
+          "field": "comparison",
+          "judgment": "potential",
+          "title": "实验组同时改变特征与模型，无法归因于标题特征",
+          "quotes": [
+            "基线用正文逻辑回归，实验组用正文、标题和随机森林。"
+          ]
+        }
+      ],
+      "inputs": "d0b812ca65825d9a42443d6cb44423bd4b27b6a30bca9a8a51b6d901d6a8ba9c",
+      "finish": [
+        "stop",
+        "stop",
+        "stop",
+        "stop"
+      ],
+      "tokens": 3680
+    },
+    {
+      "id": "E09",
+      "gold": [
+        "metrics"
+      ],
+      "pred": [
+        "metrics"
+      ],
+      "failed": [],
+      "errors": [],
+      "findings": [
+        {
+          "dimension": "metrics",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "用训练耗时替代分类质量指标",
+          "quotes": [
+            "只用训练耗时评价分类质量。"
+          ]
+        }
+      ],
+      "inputs": "473f90da53be7d028a9bbcc6df3214db6ab86031534136fcc4b8a23fc93473a2",
+      "finish": [
+        "stop",
+        "stop",
+        "stop",
+        "stop"
+      ],
+      "tokens": 3445
+    },
+    {
+      "id": "E10",
+      "gold": [
+        "repro"
+      ],
+      "pred": [
+        "repro"
+      ],
+      "failed": [],
+      "errors": [],
+      "findings": [
+        {
+          "dimension": "repro",
+          "field": "training",
+          "judgment": "potential",
+          "title": "训练环境与配置未留档，无法复现",
+          "quotes": [
+            "运行环境及依赖均未留档，训练配置无法还原。"
+          ]
+        }
+      ],
+      "inputs": "1178d2edb1d18f9855b87fa56370fdd428eb04d764dbe5a1456aabbb65e2b6ae",
+      "finish": [
+        "stop",
+        "stop",
+        "stop",
+        "stop"
+      ],
+      "tokens": 3261
+    },
+    {
+      "id": "E11",
+      "gold": [],
+      "pred": [],
+      "failed": [],
+      "errors": [],
+      "findings": [],
+      "inputs": "cd1a8aa7285a39181f06cd6168666d57fe95dadd303f2e559f9a0bb4a4ed677c",
+      "finish": [
+        "stop",
+        "stop",
+        "stop",
+        "stop"
+      ],
+      "tokens": 2903
+    },
+    {
+      "id": "E12",
+      "gold": [],
+      "pred": [],
+      "failed": [],
+      "errors": [],
+      "findings": [],
+      "inputs": "b1cab9b1ee01a4a3775d69562accefe00462eab97664a6f15c6a822853edac94",
+      "finish": [
+        "stop",
+        "stop",
+        "stop",
+        "stop"
+      ],
+      "tokens": 2993
+    },
+    {
+      "id": "X01",
+      "gold": [],
+      "pred": [],
+      "failed": [],
+      "errors": [],
+      "findings": [],
+      "inputs": "be8deb0c775fedea17d3d4e205013b3a56e7ecf0790a2ac3522374bdc0e9195f",
+      "finish": [
+        "stop",
+        "stop",
+        "stop",
+        "stop"
+      ],
+      "tokens": 3261
+    },
+    {
+      "id": "X02",
+      "gold": [
+        "data"
+      ],
+      "pred": [
+        "data"
+      ],
+      "failed": [],
+      "errors": [],
+      "findings": [
+        {
+          "dimension": "data",
+          "field": "controls",
+          "judgment": "potential",
+          "title": "测试集参与阈值选择并用于最终计分",
+          "quotes": [
+            "根据测试集的宏 F1 选择最优阈值，最终仍在这批数据上计分。"
+          ]
+        }
+      ],
+      "inputs": "f77ae14845ae8c07399dbbadaf32ae2cc2b14a8ba6a63025c17539567c2dc644",
+      "finish": [
+        "stop",
+        "stop",
+        "stop",
+        "stop"
+      ],
+      "tokens": 3682
+    },
+    {
+      "id": "X03",
+      "gold": [
+        "method"
+      ],
+      "pred": [
+        "method"
+      ],
+      "failed": [],
+      "errors": [],
+      "findings": [
+        {
+          "dimension": "method",
+          "field": "comparison",
+          "judgment": "potential",
+          "title": "实验组同时改变标题特征与训练数据量，却声称单因素归因",
+          "quotes": [
+            "对照只用正文，实验组额外加入标题，且将训练数据扩增三倍。只把差异归因于标题。"
+          ]
+        }
+      ],
+      "inputs": "85095fc711afe17460ea55e80176874eba08f06c7ded1c6a52d143194cca2ee6",
+      "finish": [
+        "stop",
+        "stop",
+        "stop",
+        "stop"
+      ],
+      "tokens": 3273
+    },
+    {
+      "id": "X04",
+      "gold": [],
+      "pred": [],
+      "failed": [],
+      "errors": [],
+      "findings": [],
+      "inputs": "645637c41c727639a30092d1ac583ecc5ae8f6348030032a54f3b4201469bbf0",
+      "finish": [
+        "stop",
+        "stop",
+        "stop",
+        "stop"
+      ],
+      "tokens": 2882
+    },
+    {
+      "id": "X05",
+      "gold": [
+        "repro"
+      ],
+      "pred": [
+        "repro"
+      ],
+      "failed": [],
+      "errors": [],
+      "findings": [
+        {
+          "dimension": "repro",
+          "field": "training",
+          "judgment": "potential",
+          "title": "删除配置与种子记录导致划分无法复现",
+          "quotes": [
+            "随机打乱后训练，运行后删除全部配置和种子记录，无法重新生成划分。"
+          ]
+        }
+      ],
+      "inputs": "16c2a20fac0b7898d3de82e35fe936d6bd97fcf05e76ebfd2c90c728d3c78385",
+      "finish": [
+        "stop",
+        "stop",
+        "stop",
+        "stop"
+      ],
+      "tokens": 3596
+    },
+    {
+      "id": "X06",
+      "gold": [
+        "metrics"
+      ],
+      "pred": [
+        "metrics",
+        "repro"
+      ],
+      "failed": [],
+      "errors": [],
+      "findings": [
+        {
+          "dimension": "metrics",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "评价指标与目标不一致",
+          "quotes": [
+            "唯一评价量为单次请求的内存占用，不统计分类预测是否正确。"
+          ]
+        },
+        {
+          "dimension": "repro",
+          "field": "split",
+          "judgment": "potential",
+          "title": "未记录客户级划分的随机种子",
+          "quotes": [
+            "按客户分层划分训练、验证和测试集 7:1:2。"
+          ]
+        }
+      ],
+      "inputs": "4a03185906cf4b8c625fb5cb0c4b814beed86997c9e7f8a99d5bf10facaced6f",
+      "finish": [
+        "stop",
+        "stop",
+        "stop",
+        "stop"
+      ],
+      "tokens": 4285
+    },
+    {
+      "id": "X07",
+      "gold": [
+        "data",
+        "metrics"
+      ],
+      "pred": [
+        "data",
+        "metrics",
+        "repro"
+      ],
+      "failed": [],
+      "errors": [],
+      "findings": [
+        {
+          "dimension": "data",
+          "field": "split",
+          "judgment": "potential",
+          "title": "测试集参与标准化参数拟合，造成测试信息泄漏",
+          "quotes": [
+            "测试集参与拟合标准化参数，之后在该测试集上评估。"
+          ]
+        },
+        {
+          "dimension": "metrics",
+          "field": "metrics",
+          "judgment": "potential",
+          "title": "仅保留十次运行中最好一次的宏 F1，属于只报最佳结果",
+          "quotes": [
+            "运行十次，仅保留最好一次的宏 F1。",
+            "按工单统计宏平均 F1，报告多次配对差值均值和置信区间，避免只报告最高分。"
+          ]
+        },
+        {
+          "dimension": "repro",
+          "field": "training",
+          "judgment": "potential",
+          "title": "十次运行仅记录5个随机种子",
+          "quotes": [
+            "运行十次，仅保留最好一次的宏 F1。",
+            "记录随机种子 1 至 5。"
+          ]
+        }
+      ],
+      "inputs": "2b4fb39e765c054e15c066442c7f16f6f6da37dc399b10784b38f75758cdfb6d",
+      "finish": [
+        "stop",
+        "stop",
+        "stop",
+        "stop"
+      ],
+      "tokens": 6098
+    },
+    {
+      "id": "X08",
+      "gold": [],
+      "pred": [],
+      "failed": [],
+      "errors": [],
+      "findings": [],
+      "inputs": "d57e7435c786e320eb36d62e878b0db48f8efb23e757f0dfcc25a56c1f536ced",
+      "finish": [
+        "stop",
+        "stop",
+        "stop",
+        "stop"
+      ],
+      "tokens": 3092
+    }
+  ]
+}

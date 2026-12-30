@@ -21,6 +21,19 @@ class StudyTests(unittest.TestCase):
         self.assertEqual([c["id"] for c in cases if c["blind"]!=c["gold"]],["H47","H51"])
         self.assertEqual(render(),(ROOT.parent/"web-workbench/client/assets/study-data.js").read_text("utf8"))
 
+    def test_paired_worker_probe(self):
+        from benchmarks.review_probe import comparison, release, tally
+        self.assertEqual(release(),(ROOT.parent/"web-workbench/client/assets/probe-summary.js").read_text("utf8"))
+        a,b=comparison().values()
+        for score in (a,b):
+            self.assertEqual(score["full"]["total"],80)
+            self.assertGreater(score["tokens"],0)
+        self.assertEqual(a["common"]["total"],b["common"]["total"])
+        self.assertEqual(a["common"]["total"],80-len({
+            (r["id"],k) for v in ("v2","v3") for r in json.loads(
+                (ROOT/"results"/f"worker-{v}.json").read_text("utf8"))["rows"] for k in r["failed"]}))
+        self.assertEqual(tally([dict(id="mock",failed=["data"],gold=["data"],pred=[])])["correct"],3)
+
     def test_blank_sheet_excludes_answers(self):
         with tempfile.TemporaryDirectory() as root:
             path=Path(root)/"blank.csv"
