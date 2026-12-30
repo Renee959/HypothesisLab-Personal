@@ -16,7 +16,7 @@ const fragments=[
  ['§4.1 · 第 4 页','ImageNet 2012 分类实验使用 1000 个类别，验证集包含 5 万张图像。表 2 使用验证集，不能把表中数字称为测试集结果。'],
  ['§3.4 · 第 4 页','论文比较实验使用 10-crop 测试，训练采用 SGD，初始学习率 0.1，批大小 256。对比模型时须保持相同的评估口径。']
 ];
-const docs=fragments.map(([locator,text],i)=>({id:'paper'+i,name:title,kind:'md',chunks:[{id:'chunk'+i,text,locator}],url:source}));
+export const docs=fragments.map(([locator,text],i)=>({id:'paper'+i,name:title,kind:'md',chunks:[{id:'chunk'+i,text,locator}],url:source}));
 export function compare(id){
  const spec=choices.find(x=>x.id===id);
  if(!spec)throw Error('未知对照');

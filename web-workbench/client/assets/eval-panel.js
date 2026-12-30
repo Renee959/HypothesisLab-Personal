@@ -1,7 +1,7 @@
 import {probe} from './probe-summary.js';
 import {study} from './study-data.js';
 import {evaluate,cases,suite,modes,requiredCalls,prior} from './evaluation.js';
-import {hasKey,session,ruleModel,syncSession} from './browser-models.js?v=web3';
+import {paperDemo,hasKey,session,ruleModel,syncSession} from './browser-models.js?v=web3';
 import {dimensions,fields} from './browser-review.js?v=web3';
 import {snapshot,addEvaluation,annotate} from './browser-workspace.js?v=web3';
 
@@ -108,7 +108,7 @@ export function evaluationPanel(){
  <div class="card-body">
  <p>同一份工单分类方案，逐项改变数据划分、实验组、指标或运行条件，检查审查员能否发现风险。评测不读取个人项目。</p>
  <fieldset class="ev-form" ${working?'disabled':''}>
- <label>评测方式<select id="ev-model">${options([[ruleModel,'规则回归 · 无费用'],['DeepSeek','DeepSeek · 个人密钥']],config.model)}</select></label>
+ <label>评测方式<select id="ev-model">${options([[ruleModel,'规则回归 · 无费用'],...(paperDemo?[]:[['DeepSeek','DeepSeek · 个人密钥']])],config.model)}</select></label>
  ${live?`<label>策略<select id="ev-mode">${options(Object.entries(modes),config.mode)}</select></label>
  <label>提示词<select id="ev-prompt">${options([['v1','v1 基础审查'],['v2','v2 核对排除条件'],['v3','v3 主责与反证核查'],['v4','v4 分视角核查（默认）']],config.prompt)}</select></label>
  <label>样例<select id="ev-id">${options(cases.map(c=>[c.id,c.id+' '+c.title]),config.id)}</select></label>`:''}

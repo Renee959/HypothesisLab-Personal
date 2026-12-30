@@ -4,9 +4,11 @@
 
 ## 首页演示
 
-[ResNet 对照实验](https://hypothesislab-ruimin.sprysouffle9.chatgpt.site/resnet.html)使用 [He 等人的论文表 2](https://arxiv.org/pdf/1512.03385#page=5)。错误归因由演示草稿引入。审查意见预设，浏览器执行检索、仲裁、差值计算和报告生成。演示独立于账户，不需要密钥，不重新训练网络。
+[ResNet 对照实验](https://hypothesislab-ruimin.sprysouffle9.chatgpt.site/resnet.html)与正式版共用工作台模板、导航、审查表单和报告。演示项目在当前标签页中创建，刷新即可重置，既不读取账户，也不写入个人项目。数据取自 [He 等人的论文表 2](https://arxiv.org/pdf/1512.03385#page=5)。错误归因由演示草稿引入。审查意见预设，浏览器执行检索、仲裁、差值计算和报告生成。演示独立于账户，不需要密钥，不重新训练网络。
 
-在本目录执行 `node scripts/offline-demo.mjs` 可生成单文件离线演示 `dist/HypothesisLab-ResNet.html`。仅访问论文原文或在线工作台需要联网。
+在「项目概览」中打开待处理风险，比较两条预设意见。在「实验探索与反馈」切换 18 层和 34 层对照，点击「填入反馈表单」后核对并保存，再到「审计报告」下载 Markdown。
+
+在本目录执行 `node scripts/offline-demo.mjs` 可生成使用同一套工作台的单文件离线演示 `dist/HypothesisLab-ResNet.html`。仅访问论文原文或在线工作台需要联网。
 
 ## 个人工作区
 

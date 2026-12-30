@@ -1,3 +1,4 @@
+export const paperDemo=typeof location!=='undefined'&&(location.pathname==='/resnet.html'||(location.protocol==='file:'&&document.documentElement.hasAttribute('data-paper-demo')));
 export const ruleModel="规则预审";
 export const embeddingActive=()=>false;
 export const embedTexts=async()=>[];
@@ -20,6 +21,7 @@ export function useKey(value){
 }
 if(typeof window!=='undefined')window.addEventListener('pagehide',removeKey);
 export async function syncSession(){
+ if(paperDemo)return {authenticated:false,enabled:false};
  const response=await fetch('/api/account',{cache:'no-store',redirect:'error'});
  if(!response.ok)throw Error('账户服务暂不可用，仍可使用规则预审。');
  const next=await response.json();

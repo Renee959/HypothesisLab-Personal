@@ -2,10 +2,11 @@ import {controls,launchPlan,tracePanel} from "./trace-panel.js";
 import {evidencePanel,currentChecks,historyPanel,highlight} from "./evidence-panel.js";
 import {initialize,managed} from './sync.js';
 import {setupAccount} from "./account.js";
-import {session,hasKey,useKey,removeKey,modelConfig,ruleModel} from "./browser-models.js?v=web3";
+import {paperDemo,session,hasKey,useKey,removeKey,modelConfig,ruleModel} from "./browser-models.js?v=web3";
 import {setupVault,tabStore,agree} from "./vault.js";
 import {evidenceLabels} from './arbitration.js';
 import {evaluationPanel} from "./eval-panel.js";
+const paper=paperDemo?await import('./paper-workspace.js'):null;
 const pages = {
   evaluation:"评测中心",
   dashboard: "项目概览",
@@ -165,6 +166,7 @@ function activeModel() {
     config.local_models.review;
 }
 function modelSetup() {
+  if(paperDemo)return '<div class="card-body"><p>演示项目预先载入两条审查意见。新审查使用浏览器内的规则预审，无需登录或密钥。</p><a class="btn" href="/">打开正式工作台</a></div>';
   const config=state.config;
   if (!config) return '<p class="card-body">工作台正在加载。</p>';
   return `<div class="card-body model-body">
@@ -287,7 +289,7 @@ function versionBar(extra="") {
   return `<div class="control picker"><label for="version-picker">方案版本</label><select id="version-picker" ${version()?"":"disabled"}>${versionOptions(state.vid)}</select>${extra}</div>`;
 }
 function dashboard() {
-  $("actions").innerHTML='<a class="btn" href="/resnet.html" target="_blank" rel="noopener">ResNet 论文演示 ↗</a>'+btn("open-audit","打开方案审查","primary")+
+  $("actions").innerHTML=(paperDemo?'':'<a class="btn" href="/resnet.html" target="_blank" rel="noopener">ResNet 论文演示 ↗</a>')+btn("open-audit","打开方案审查","primary")+
     (version()?go("experiments","登记实验结果",""):"");
   const plan=version();
   const risks=state.run?.issues.filter(pending) ?? [];
@@ -511,7 +513,7 @@ function experiments() {
     <label class="wide">验证记录<textarea name="note" required maxlength="2000"></textarea></label>
     <div class="wide"><button class="btn primary" type="submit">保存结果反馈</button></div></form>`;
   return `<div class="section-body">
-    ${panel("实验结果反馈",versionBar()+runLink+recorded+feedback,`<span class="record-id">v${version().number}</span>`)}
+    ${panel("实验结果反馈",versionBar()+runLink+recorded+(state.project.id===paper?.paperId?paper.paperCompare():"")+feedback,`<span class="record-id">v${version().number}</span>`)}
     ${panel("方案版本对照",compare+(state.compare?changesTable(state.compare.changes):empty("请选择两个版本。")))}
   </div>`;
 }
@@ -1006,7 +1008,24 @@ if (matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)").ma
 }
 render();
 document.body.inert=true;
-const loaded=await initialize();
+if(paperDemo){
+ document.title='ResNet 演示 · HypothesisLab';
+ $('sync-state').textContent='演示项目 · 预设意见 · 刷新后重置';
+ document.querySelector('.rail-note').textContent='演示工作区 · 仅当前标签页';
+ for(const id of ['backup','restore','leave','account-open'])$(id).hidden=true;
+ $('account-open').insertAdjacentHTML('afterend','<button type="button" id="reset-paper">重置演示</button><a class="inline-action" href="/">返回正式版</a>');
+ $('reset-paper').onclick=()=>location.reload();
+ document.addEventListener('change',e=>{
+  if(e.target.id==='paper-contrast')$('paper-result').textContent=paper.observation(e.target.value).note;
+ });
+ document.addEventListener('click',e=>{
+  if(e.target.id!=='paper-fill')return;
+  const form=$('feedback-form');
+  for(const [key,value] of Object.entries(paper.observation($('paper-contrast').value)))form.elements[key].value=value;
+  form.elements.note.focus();
+ });
+}
+const loaded=paperDemo?paper.seedPaper((await browserWorkspace).snapshot()):await initialize();
 if(loaded){
  await busy(connect);
 }else{
@@ -1022,8 +1041,8 @@ addEventListener('hl-account-changed',()=>{
  button.textContent='账户已切换，重新打开工作区';
  button.onclick=()=>location.reload();document.body.append(button);
 });
-setupVault(()=>busy(connect));
-setupAccount(()=>{
+if(!paperDemo)setupVault(()=>busy(connect));
+if(!paperDemo)setupAccount(()=>{
  if(state.config)Object.assign(state.config,modelConfig());
  if($("model-dialog").open)fillModelDialog();
 });
