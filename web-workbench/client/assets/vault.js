@@ -50,7 +50,7 @@ export function setupVault(reconnect){
  function open(mode,cloud=false,rev='new'){
   remote=cloud;revision=rev;
   if(mode&&snapshot().projects.length){alert('已有项目，不能覆盖。请在未登录的独立浏览器窗口中查看备份。');return}
-  if(!mode&&!snapshot().projects.length&&!snapshot().evaluations.length){alert('请先创建项目或运行评测。');return}
+  if(!mode&&!snapshot().projects.length&&!snapshot().evaluations.length){alert('请先创建项目。');return}
   reset();opening=mode;
   $('v-file').hidden=remote||!mode;$('v-again').hidden=mode;
   $('v-title').textContent=mode?'打开加密备份':'加密保存工作区';

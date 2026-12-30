@@ -2,7 +2,7 @@
 
 **实验方案审查与证据追溯工作台 · Experiment review with traceable evidence**
 
-[中文](#中文) · [English](#english) · [工作台 / Workspace](https://hypothesislab-ruimin.sprysouffle9.chatgpt.site/) · [ResNet Demo](https://hypothesislab-ruimin.sprysouffle9.chatgpt.site/resnet.html) · [评测 / Evaluation](https://hypothesislab-ruimin.sprysouffle9.chatgpt.site/#evaluation)
+[中文](#中文) · [English](#english) · [工作台 / Workspace](https://hypothesislab-ruimin.sprysouffle9.chatgpt.site/) · [ResNet Demo](https://hypothesislab-ruimin.sprysouffle9.chatgpt.site/resnet.html)
 
 ## 中文
 
@@ -67,7 +67,7 @@ macOS / Linux
 
 ### 如何判断改动是否有效
 
-[评测中心](https://hypothesislab-ruimin.sprysouffle9.chatgpt.site/#evaluation)提供 12 例规则回归、20 份四视角审查实测，以及 60 份跨任务合成方案。三组数据的任务和计分方式不同。
+[评测报告](web-workbench/EVALUATION.md)分别记录了 12 例规则回归、20 份四视角审查实测，以及 60 份跨任务合成方案。三组数据的任务和计分方式不同。
 
 四视角实测使用相同的合成输入和模型，每版运行一次。v2 在 80 项判断中有 20 项解析失败，v4 全部完成。在双方都完成的 **60 项判断** 上，误报从 39 项降到 2 项，F1 从 45.07% 升至 94.12%。v4 同时调整了职责说明、回复格式和输出上限。该结果仅描述这批开发样例，仍需独立真人标注和真实研究任务验证。
 
@@ -132,7 +132,7 @@ For the optional five-service deployment, stop the local server and run `python 
 
 ### Evaluation and reproducibility
 
-The [evaluation center](https://hypothesislab-ruimin.sprysouffle9.chatgpt.site/#evaluation) separates 12 rule regression cases, a 20-plan review experiment and a 60-plan cross-domain synthetic dataset. They measure different tasks.
+The [evaluation report](web-workbench/EVALUATION.md) separates 12 rule regression cases, a 20-plan review experiment and a 60-plan cross-domain synthetic dataset. They measure different tasks.
 
 In the 20-plan experiment, each version ran once on the same model and inputs. Of 80 decisions, 20 failed to parse under v2 and all completed under v4. On the **60 decisions completed by both versions**, false positives fell from 39 to 2 and F1 rose from 45.07% to 94.12%. Role instructions, response format and the output limit changed together. These are development results on synthetic examples. Independent human labels and real research tasks are still needed.
 

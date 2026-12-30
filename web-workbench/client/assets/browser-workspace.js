@@ -18,13 +18,7 @@ export function saveDraft(key,value){
  else data.drafts.push({id:crypto.randomUUID(),key,value});
  changed();
 }
-export function addEvaluation(report){
- data.evaluations.unshift(report);changed();
-}
-export function annotate(report,caseId,note){
- const row=data.evaluations.find(x=>x.id===report)?.rows.find(x=>x.caseId===caseId);
- if(row){row.note=note.slice(0,500);changed()}
-}
+// Preserve records in legacy backups without creating new evaluations.
 export function restore(value,fromCloud=false){
  if(value){value.evaluations??=[];value.drafts??=[]}
  if(data.projects.length)throw Error("请在空白标签页中打开备份。");

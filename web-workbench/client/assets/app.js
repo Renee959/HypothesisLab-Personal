@@ -5,10 +5,8 @@ import {setupAccount} from "./account.js";
 import {paperDemo,session,hasKey,useKey,removeKey,modelConfig,ruleModel} from "./browser-models.js?v=web3";
 import {setupVault,tabStore,agree} from "./vault.js";
 import {evidenceLabels} from './arbitration.js';
-import {evaluationPanel} from "./eval-panel.js";
 const paper=paperDemo?await import('./paper-workspace.js'):null;
 const pages = {
-  evaluation:"评测中心",
   dashboard: "项目概览",
   audit: "方案审查",
   experiments: "实验探索与反馈",
@@ -19,10 +17,8 @@ const pages = {
 const navigation = [
   ["项目", ["dashboard", "audit", "experiments"]],
   ["资料与交付", ["library", "graph", "report"]],
-  ["开发与验证",["evaluation"]],
 ];
 const navPaths = {
-  evaluation:'<path d="M3 3v14h14M7 13V9m4 4V6m4 7V4"/>',
   dashboard: '<rect x="3" y="3" width="14" height="14" rx="2"/><path d="M3 8h14m-9 0v9"/>',
   audit: '<path d="M12 3H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7Zm0 0v4h4M7 12l2 2 4-4"/>',
   experiments: '<path d="M7 3h6M8 3v5l-4.3 7a1.3 1.3 0 0 0 1.1 2h10.4a1.3 1.3 0 0 0 1.1-2L12 8V3M6 12h8"/>',
@@ -38,7 +34,9 @@ const decisions = {accept:"已采纳", edit:"修改后采纳", reject:"已驳回
 const outcomes = {supports:"支持", contradicts:"反驳", inconclusive:"暂不确定"};
 const $ = id => document.getElementById(id);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-const state = {page:location.hash==="#evaluation"?"evaluation":"dashboard", stage:"plan", busy:false, filter:"all", decisionFilter:"all", projects:[], fields:{}, runs:[], feedback:[]};
+// Retire old bookmarks without losing the demo path or query.
+if(location.hash==="#evaluation")history.replaceState(history.state,"",location.href.split("#")[0]);
+const state = {page:"dashboard", stage:"plan", busy:false, filter:"all", decisionFilter:"all", projects:[], fields:{}, runs:[], feedback:[]};
 const version = () => state.project?.versions.find(v=>v.id===state.vid);
 const issue = () => state.run?.issues.find(r=>r.id===state.iid);
 const issueStatus = row => row.decision?.action ?? "reset";
@@ -93,7 +91,7 @@ function layout() {
   updateModelButton();
   $("navigation").innerHTML=navigation.map(([caption,ids])=>
     `<div class="nav-group"><p class="nav-caption">${caption}</p>${ids.map(id=>
-      `<button type="button" class="nav-item" data-action="page" ${idAttr(id)} ${state.page===id?'aria-current="page"':""} ${!state.project && id!=="dashboard" && id!=="evaluation"?"disabled":""}><svg viewBox="0 0 20 20" aria-hidden="true">${navPaths[id]}</svg>${pages[id]}</button>`
+      `<button type="button" class="nav-item" data-action="page" ${idAttr(id)} ${state.page===id?'aria-current="page"':""} ${!state.project && id!=="dashboard"?"disabled":""}><svg viewBox="0 0 20 20" aria-hidden="true">${navPaths[id]}</svg>${pages[id]}</button>`
     ).join("")}</div>`).join("");
   $("mobile-toolbar").hidden=!state.project;
   $("mobile-nav").innerHTML=options(Object.entries(pages),state.page);
@@ -126,9 +124,6 @@ function render() {
     return;
   }
   document.body.classList.toggle("onboarding",!state.project);
-  if(state.page==="evaluation"){
-    $("workspace").innerHTML=evaluationPanel();return;
-  }
   $("workspace").innerHTML=state.project?renderPage[state.page]():`
     <div class="start-grid"><section class="intro">
       <p class="kicker">实验方案审查</p>
@@ -574,9 +569,8 @@ async function compareVersions(before,after) {
   state.compare=await request(`/projects/${state.project.id}/compare?before=${encodeURIComponent(before)}&after=${encodeURIComponent(after)}`);
 }
 async function navigate(page) {
-  if (!pages[page] || (!state.project && page!=="dashboard" && page!=="evaluation")) return;
+  if (!pages[page] || (!state.project && page!=="dashboard")) return;
   state.page=page;
-  if(page==="evaluation"||location.hash==="#evaluation")history.replaceState(null,"",page==="evaluation"?"#evaluation":location.pathname);
   state.preview=null;
   window.scrollTo(0,0);
   if (page==="report") await loadReport();

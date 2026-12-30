@@ -20,7 +20,14 @@ import {seedPaper,observation} from '../client/assets/paper-workspace.js';
 import {browserFetch,snapshot} from '../client/assets/browser-workspace.js?v=web3';
 import worker from '../dist/server/index.js';
 const shell=async p=>(await worker.fetch(new Request('https://test.invalid'+p),{})).text();
-assert.equal(await shell('/resnet.html'),await shell('/'));
+const home=await shell('/');
+assert.equal(await shell('/resnet.html'),home);
+assert.doesNotMatch(home,/评测中心|ev-open|ev-back|data-id="evaluation"/);
+assert.doesNotMatch(await shell('/assets/app.js'),/evaluationPanel|开发与验证|评测中心/);
+for(const name of ['eval-panel','evaluation','study-data','probe-summary']){
+ const r=await worker.fetch(new Request('https://test.invalid/assets/'+name+'.js'),{});
+ assert.equal(r.status,404);
+}
 assert.equal(snapshot().projects.length,0);
 seedPaper(snapshot());
 assert.throws(()=>seedPaper(snapshot()));

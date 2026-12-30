@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 const files={};
-for(const name of ['index.html','assets/paper-workspace.js','assets/resnet.js','assets/arbitration.js','assets/app.js','assets/sync.js','assets/evaluation.js','assets/eval-panel.js','assets/study-data.js','assets/probe-summary.js','assets/style.css','assets/browser-documents.js','assets/browser-models.js','assets/browser-review.js','assets/browser-workspace.js','assets/vault.js','assets/account.js','assets/evidence.js','assets/planner.js','assets/trace-panel.js','assets/evidence-panel.js','assets/fflate.js','assets/fflate.LICENSE','assets/pdf.js','assets/pdf.worker.js','assets/pdf.LICENSE']){
+for(const name of ['index.html','assets/paper-workspace.js','assets/resnet.js','assets/arbitration.js','assets/app.js','assets/sync.js','assets/style.css','assets/browser-documents.js','assets/browser-models.js','assets/browser-review.js','assets/browser-workspace.js','assets/vault.js','assets/account.js','assets/evidence.js','assets/planner.js','assets/trace-panel.js','assets/evidence-panel.js','assets/fflate.js','assets/fflate.LICENSE','assets/pdf.js','assets/pdf.worker.js','assets/pdf.LICENSE']){
  files['/'+name]=fs.readFileSync('client/'+name,'utf8');
 }
 // The public demo and personal workspace share the same HTML shell.

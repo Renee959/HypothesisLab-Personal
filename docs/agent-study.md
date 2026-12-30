@@ -1,6 +1,6 @@
 # Agent 审查与架构评测
 
-[查看三轮结果与局限](../web-workbench/EVALUATION.md) · [评测中心](https://hypothesislab-ruimin.sprysouffle9.chatgpt.site/#evaluation) · [原始实验记录](../benchmarks/results/heldout-v2.json)
+[查看三轮结果与局限](../web-workbench/EVALUATION.md) · [原始实验记录](../benchmarks/results/heldout-v2.json)
 
 ## 在线审查链路与批量评测的区别
 
@@ -12,8 +12,8 @@
 
 ## 复核一个结论
 
-1. 在评测中心选择「跨任务评测集」，筛选「分歧」。对照 H47 和 H51 的数据划分原文，确认判定依赖哪些未写明的前提。
-2. 切至「留出」并选择 H08。按轮核对联合判断、固定四视角和动态复审。JSON 的 config.masks 列出每份方案需要重跑的视角。未重跑的位来自同一轮的 parent.answers。
+1. 打开[逐案盲审标签](../benchmarks/results/blind-v2.json)，结合[任务原文](../benchmarks/scenarios.tsv)核对 H47 和 H51，判断哪些前提仍需研究者确认。
+2. 在[三轮实测记录](../benchmarks/results/heldout-v2.json)中搜索 H08，对照各轮的 answers 和 summary。config.masks 列出重跑视角，其他判断沿用同轮父版本的预测。
 3. 评测只验证路由与二元判断。要检查引文裁决，在工作台打开有引文的风险，选择意见、记录裁决依据，再将该意见引文标为矛盾。原决定退回补证，修订预览不再采用这条改写。已生成的历史版本保留。
 
 ## 标签与复现
