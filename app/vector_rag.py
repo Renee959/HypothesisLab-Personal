@@ -8,7 +8,7 @@ import httpx
 
 from .domain import DIMENSIONS
 from .local_models import ollama_url
-from .retrieval import QUERIES, keyword_ranks
+from .retrieval import QUERIES, keyword_ranks, tokens, expanded_query
 
 
 MODEL = "bge-m3"
@@ -39,6 +39,38 @@ def vector_literal(values):
             or not any(values)):
         raise RagUnavailable("BGE-M3 返回了无效向量，预期为 1024 维非零向量")
     return "[" + ",".join(map(str, values)) + "]"
+
+
+def rerank(query, by_id, candidates, lexical, limit):
+    """Reciprocal rank fusion, query-document feature reranking, duplicate suppression."""
+    semantic = dict(candidates)
+    fused = {}
+    for weight, ranking in [(1.,semantic),(.8,lexical)]:
+        for position,cid in enumerate(ranking,1):
+            if cid in by_id:
+                fused[cid] = fused.get(cid,0.) + weight/(20+position)
+    wanted=set(tokens(expanded_query(query)))
+    ranked=[]
+    for cid,rrf in fused.items():
+        row=by_id[cid]
+        content=set(tokens(row["text"]))
+        coverage=len(content & wanted)/max(1,len(wanted))
+        title=len(set(tokens(row["name"]+" "+row.get("locator",""))) & wanted)/max(1,len(wanted))
+        similarity=semantic.get(cid)
+        dense=max(0.,float(similarity or 0))
+        score=.45*rrf*21/1.8 + .30*dense + .15*coverage + .10*title
+        ranked.append(dict(row, similarity=round(float(similarity),4) if similarity is not None else None,
+                           rrf=round(rrf,6),rerank=round(score,6),coverage=round(coverage,4)))
+    seen=set()
+    output=[]
+    for hit in sorted(ranked,key=lambda h:(-h["rerank"],h["id"])):
+        signature=" ".join(hit["text"].split())
+        if signature not in seen:
+            seen.add(signature)
+            output.append(hit)
+            if len(output)>=limit:
+                break
+    return output
 
 
 class VectorRAG:
@@ -111,17 +143,8 @@ class VectorRAG:
                            ORDER BY similarity DESC, chunk_id LIMIT %s""",
                         (vector, project_id, self.model, ids, limit * 3),
                     ).fetchall()
-                    ranked = {chunk_id: 1 / (20 + position)
-                              for position, (chunk_id, _) in enumerate(candidates, 1)}
-                    for position, chunk_id in enumerate(keyword_ranks(query, chunks, limit * 2), 1):
-                        ranked[chunk_id] = ranked.get(chunk_id, 0) + 0.8 / (20 + position)
-                    similarity = dict(candidates)
-                    top = sorted(ranked, key=lambda chunk_id: (-ranked[chunk_id], chunk_id))[:limit]
-                    results[name] = [
-                        dict(by_id[chunk_id], similarity=round(float(similarity[chunk_id]), 4))
-                        if chunk_id in similarity else dict(by_id[chunk_id], similarity=None)
-                        for chunk_id in top
-                    ]
+                    results[name] = rerank(query, by_id, candidates,
+                                           keyword_ranks(query, chunks, limit * 3), limit)
                 return results
         except psycopg.Error:
             raise RagUnavailable("无法读取 pgvector 索引，请检查 PostgreSQL 连接及 vector 扩展权限") from None

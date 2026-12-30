@@ -52,3 +52,10 @@ assert.equal(output.findings[1].judgment,'insufficient');
 assert.equal(output.findings[1].evidence.length,0);
 assert(!JSON.stringify(db.prepare('SELECT * FROM lab_calls').all()).includes('Macro-F1'));
 console.log('OK retrieval, table schema and parsing, overlap denominator, classification metrics, report, citation validation, privacy');
+
+import {librarySearch as searchStudy} from '../client/assets/evidence.js';
+const docsForSearch=['无关内容','训练前的预处理器','训练前的预处理器'].map((text,id)=>({id,name:'研究记录',text}));
+const matching=searchStudy('preprocessing',docsForSearch,3);
+assert.equal(matching.length,1);
+assert.ok(matching[0].semantic>0&&matching[0].rerank>0&&matching[0].id===1);
+console.log('OK bilingual concept retrieval and duplicate collapse');

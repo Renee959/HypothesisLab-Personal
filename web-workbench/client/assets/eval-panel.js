@@ -1,3 +1,4 @@
+import {study} from './study-data.js';
 import {evaluate,cases,suite,modes,requiredCalls,prior} from './evaluation.js';
 import {hasKey,session,ruleModel,syncSession} from './browser-models.js?v=web3';
 import {dimensions,fields} from './browser-review.js?v=web3';
@@ -54,6 +55,34 @@ function results(r){
  <div class="ev-head"><span>样例</span><span>预期风险</span><span>实际报告</span><span>判定</span></div>
  ${(onlyBad?bad:r.rows).map(detail).join('')||'<p class="card-body">本轮没有异常样例。</p>'}</section>`;
 }
+let sample='H47',partition='all',trial='mean';
+const different=c=>c.gold.join()!==c.blind.join();
+function studyPanel(){
+ const list=study.cases.filter(c=>partition==='all'||partition===c.partition||(partition==='diff'&&different(c)));
+ const c=list.find(x=>x.id===sample)||list[0];
+ const subset=study.trials.filter(t=>trial==='mean'||String(t.trial)===trial);
+ const table=[['joint','单次联合'],['fixed','固定四视角'],['dynamic','动态复审'],['parent','父版本准备']].map(([mode,name])=>{
+  const rows=subset.filter(t=>t.mode===mode);
+  const avg=k=>rows.some(t=>t[k]==null)?null:rows.reduce((a,b)=>a+b[k],0)/rows.length;
+  const a=rows.map(t=>t.answers[c.id]).filter(Boolean).map(x=>Object.keys(x).length<4?'缺失':labels(Object.keys(dimensions).filter(k=>x[k])));
+  return `<tr><th scope="row">${name}</th><td>${pct(avg('f1'))}</td><td>${Math.round(avg('tokens')).toLocaleString('en-US')}</td><td>${(avg('ms')/1000).toFixed(1)} s</td><td>${[...new Set(a)].join(' / ')||'—'}</td></tr>`;
+ }).join('');
+ return `<section class="panel ev-study"><div class="panel-head"><h2>跨任务评测集</h2><span>60 份合成方案 · 10 个任务</span></div>
+ <div class="card-body">
+ <p>按任务划分开发集和留出集。模型未见设计标签，盲审与设计标签有 ${study.cases.filter(different).length} 处分歧，保留原判供人工核查。</p>
+ <div class="ev-form"><label>范围<select id="ev-partition">${options([['all','全部 60'],['diff','分歧 2'],['dev','开发 42'],['holdout','留出 18']],partition)}</select></label>
+ <label>查看方案<select id="ev-sample">${options(list.map(x=>[x.id,x.id+' · '+x.task+(different(x)?' · 有分歧':'')]),c.id)}</select></label>
+ <label>实测记录<select id="ev-trial">${options([['mean','三轮均值'],['1','第 1 轮'],['2','第 2 轮'],['3','第 3 轮']],trial)}</select></label></div>
+ <h3>${esc(c.plan.question)}</h3>
+ <dl>${Object.entries(c.plan).slice(1).map(([k,v])=>`<dt>${esc(fields[k]||k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+ <p class="${different(c)?'ev-warn':'ev-ok'}" id="study-verdict">设计标签　${labels(c.gold)}　　模型盲审　${labels(c.blind)}　${different(c)?'待人工裁决':'一致'}</p>
+ <h3>架构对比 · 15 份留出修订稿</h3>
+ <p>每轮对同一批方案做四项风险判断，轮换执行顺序。表内 F1、用量与串行耗时按整批统计，末列显示所选样例的判断。父版本仅用于动态复审，单列准备成本。</p>
+ <div class="study-scroll"><table><thead><tr><th>策略</th><th>F1</th><th>Token</th><th>耗时</th><th>${c.id} 命中视角</th></tr></thead><tbody>${table}</tbody></table></div>
+ <p>${study.model} · 温度 ${study.temperature} · 只读回放，无需密钥。开发样例未参加架构对比，未参测项显示 —。</p>
+ <p>本批任务的风险描述明确，三种策略得分相同。实验只测风险分类，未评估检索、引文和建议质量，不能推断真实科研任务的准确率。</p>
+ </div></section>`;
+}
 export function evaluationPanel(){
  const live=config.model==='DeepSeek',r=current();
  return `<div id="eval-center"><section class="panel">
@@ -74,7 +103,7 @@ export function evaluationPanel(){
  <p>每个视角在六段合成资料中有一个目标来源。召回@3 与 MRR 衡量本地检索。引文核验只检查出处和连续原文。启用工具时统计主动检索的样例比例，以及通过参数校验的调用占比。未返回用量时不估算 Token。</p>
  <p>v1 要求核对方案并提供原文。v2 增加对排除条件的核查，要求单一主责视角，排除纯优化建议。动态复审的耗时和用量不包含父版本。</p></details>
  <p role="status" class="ev-warn">${esc(message)}</p>
- </div></section>${r?results(r):''}</div>`;
+ </div></section>${r?results(r):''}${studyPanel()}</div>`;
 }
 function repaint(){if($('eval-center'))$('eval-center').outerHTML=evaluationPanel()}
 async function start(){
@@ -106,6 +135,13 @@ async function start(){
 document.addEventListener('change',({target:t})=>{
  if(!t.closest('#eval-center'))return;
  const k=t.id.slice(3);
+ if(['partition','trial','sample'].includes(k)){
+  if(k==='partition')partition=t.value;
+  if(k==='sample')sample=t.value;
+  if(k==='trial')trial=t.value;
+  const id=t.id;t.closest('.ev-study').outerHTML=studyPanel();
+  $(id).focus({preventScroll:true});return;
+ }
  if(k==='history'){selected=t.value;onlyBad=false}
  else if(Object.hasOwn(config,k)&&!working)config[k]=k==='tools'?t.checked:t.value;
  else return;

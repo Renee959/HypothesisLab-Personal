@@ -1,5 +1,6 @@
+import {unsupported,evidenceLabels} from './arbitration.js';
 import {planReview,markSharing} from "./planner.js";
-import {prepare} from "./evidence.js";
+import {prepare,librarySearch} from "./evidence.js";
 import {makeChunks,parseUpload,uploadLimit} from "./browser-documents.js?v=web3";
 import {syncSession,keyGeneration,downloadModel,modelConfig,ruleModel,embeddingActive,embedTexts} from "./browser-models.js?v=web3";
 import {checkDimension,dimensions,fields,issuesFor,preflight,reportText,required} from "./browser-review.js?v=web3";
@@ -134,7 +135,7 @@ function keywordSearch(query,chunks) {
   }).filter(chunk=>chunk.score>0).sort((a,b)=>b.score-a.score);
 }
 async function search(query,chunks,limit) {
-  if (!embeddingActive() || !chunks.length) return keywordSearch(query,chunks).slice(0,limit);
+  if (!embeddingActive() || !chunks.length) return librarySearch(query,chunks,limit);
   const missing=chunks.filter(chunk=>!vectors.has(chunk.id));
   const candidateVectors=new Map(chunks.filter(chunk=>vectors.has(chunk.id)).map(chunk=>[chunk.id,vectors.get(chunk.id)]));
   for (let i=0;i<missing.length;i+=8) {
@@ -392,7 +393,7 @@ async function route(path,init) {
         const duplicate=state.runs.find(run=>run.version_id===id && run.request_id===body.request_id);
         if (duplicate) return {id:duplicate.id};
         const materials=markSharing(prepare(version.content,state.documents.filter(d=>d.project_id===version.project_id),body.checks),body.allowed,model);
-        const workflow=planReview(state.runs,version,model,materials,body);
+        const workflow=planReview(state.runs,version,model,materials,{...body,versions:state.versions});
         if(model!==ruleModel&&workflow.max>(body.budget??4))throw fail("执行计划已改变，请重新确认调用上限。");
         const run={...workflow,arbitration:1,materials,id:uid(),version_id:id,version,model,request_id:body.request_id,created:now(),decisions:{},
           sources:[],
@@ -430,10 +431,23 @@ async function route(path,init) {
         record.status="queued";record.waitUntil=null;record.error=null;
         return {id,retry:true};
       }
+      if(action==="issues"&&step==="rating"&&method==="PUT"){
+        if(run.arbitration!==1)throw fail('请在新版审查中复核。');
+        const issue=find(issuesFor(run),item);
+        const proposal=find(issue.proposals,body.proposal_id);
+        if(!proposal.evidence.length||!Object.hasOwn(evidenceLabels,body.verdict))throw fail('请选择有原文的意见和有效评级。');
+        (run.ratings??={})[proposal.id]=body.verdict;
+        const d=issue.decision;
+        if(unsupported({rating:body.verdict})&&d?.proposal_id===proposal.id&&['accept','edit','resolve'].includes(d.action)){
+          Object.assign(d,{action:'evidence',replacement:'',updated:now()});
+        }
+        return find(issuesFor(run),item);
+      }
       if (action==="issues" && step==="decision" && method==="PUT") {
         const issue=find(issuesFor(run),item);
         const chosen=body.proposal_id??issue.proposals[0].id;
         const proposal=find(issue.proposals,chosen);
+        if(unsupported(proposal)&&['accept','edit','resolve'].includes(body.action))throw fail('引文与意见无关或矛盾，须先补证或选择其他意见。');
         const note=text(body.note,1500);
         if (!["accept","edit","reject","evidence","defer","resolve","reset"].includes(body.action)) throw fail("请选择处理方式。");
         if(issue.conflict&&['accept','edit','resolve'].includes(body.action)&&(!note||!body.proposal_id))throw fail("存在分歧，请选择一条意见并填写裁决依据。");

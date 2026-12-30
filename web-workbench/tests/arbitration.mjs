@@ -50,3 +50,19 @@ const child={...version,parent_id:'p',id:'next',number:2};
 const plan=planReview([prev],child,'DeepSeek',[]);
 assert.deepEqual(plan.steps.filter(s=>!s.reused).map(s=>s.dimension),['method','metrics']);
 console.log('OK conflicting views rechecked, unrelated views reusable');
+
+import {recall} from '../client/assets/planner.js';
+const rated=await browserFetch('/runs/'+run.id+'/issues/'+conflict.id+'/rating',{method:'PUT',
+ headers:{'Content-Type':'application/json'},body:JSON.stringify({proposal_id:disagree.id,verdict:'contradicts'})});
+assert.equal(rated.status,200);
+assert.equal((await rated.json()).decision.action,'evidence');
+assert.equal((await decide('重复采纳')).status,422);
+const newer={...prev,...snapshot().runs[0],version,version_id:'p',flowVersion,materials:[]};
+const next={...child,id:'third',parent_id:child.id};
+const remember=(v,now=Date.now())=>recall([newer],v,'DeepSeek',[],[child],now);
+assert.equal(remember(next)[0].retry,true);
+assert.deepEqual(remember({...next,content:{metrics:'MAE'}}),[]);
+assert.deepEqual(remember({...next,project_id:'other'}),[]);
+assert.deepEqual(remember({...next,parent_id:'sibling'}),[]);
+assert.deepEqual(remember(next,Date.now()+91*86400000),[]);
+console.log('OK evidence downgrade, stale decision block, lineage and memory expiry');

@@ -76,7 +76,7 @@ export async function checkDimension(run,dimension,docs,opts={}) {
   return [rule,...flags,...findings].map(row=>copyFinding(row,dimension,source)).filter(Boolean);
 }
 
-import {arbitrate} from './arbitration.js';
+import {arbitrate,evidenceLabels} from './arbitration.js';
 export function issuesFor(run) {
   const groups=new Map();
   for(const item of run.materials??[]){
@@ -94,7 +94,7 @@ export function issuesFor(run) {
     }
   }
   // Historical saved decisions use the old field/title keys. Keep them addressable.
-  if(run.arbitration===1)return arbitrate([...groups.values()].flat(),run.decisions);
+  if(run.arbitration===1)return arbitrate([...groups.values()].flat(),run.decisions,run.ratings);
   return Array.from(groups,([id,proposals])=>{
     proposals.sort((a,b)=>severityOrder.indexOf(a.severity)-severityOrder.indexOf(b.severity));
     const decision=Object.hasOwn(run.decisions,id)?run.decisions[id]:null;
@@ -114,7 +114,7 @@ export function reportText(run,revisions,feedback) {
     "","## 审查发现","",...issuesFor(run).flatMap(issue=>[
       `### ${issue.title}`,...(issue.reason?[`- ${issue.proposals.length} 条意见 · ${dimensions[issue.primary]} · ${issue.reason}`]:[]),`- 人工决定 ${labels[issue.decision?.action??"reset"]}`,
       ...[issue.decision?.note,issue.decision?.replacement].filter(Boolean).map(text=>`- ${text}`),
-      ...issue.proposals.flatMap(proposal=>[`- ${dimensions[proposal.dimension]} · ${proposal.title}（${proposal.severity}） · ${proposal.rationale}`,
+      ...issue.proposals.flatMap(proposal=>[`- ${dimensions[proposal.dimension]} · ${proposal.title}（${proposal.severity}） · 引文${evidenceLabels[proposal.rating]||"尚未复核"} · ${proposal.rationale}`,
         ...proposal.evidence.map(ref=>`  - ${ref.name} / ${ref.locator}「${ref.quote}」${ref.url?` <${ref.url}>`:""}`),
         `  - 建议 ${proposal.recommendation}`,`  - 验证 ${proposal.verification}`]),"",
     ]),

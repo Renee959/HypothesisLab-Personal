@@ -667,3 +667,12 @@ dialog::backdrop {background:rgb(13 27 49 / 32%)}
 @media(max-width:600px){.paper-entry{padding:12px 14px;margin:16px 0 12px;gap:2px}.paper-entry svg{max-width:65px;bottom:5px}}
 
 @media(min-width:980px) and (max-height:800px){.start-grid{margin:0 auto}.start-grid .panel{padding-block:0}.start-grid .form{row-gap:10px}}
+
+.ev-study h3{font-size:15px;margin:20px 0 9px}
+.ev-study dl{display:grid;grid-template-columns:max-content 1fr;gap:8px 16px;font-size:13px;line-height:1.6}
+.ev-study dt{color:#55687e}
+.ev-study dd{margin:0}
+.ev-study .study-scroll{overflow:auto}
+.ev-study table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:13px}
+.ev-study th,.ev-study td{padding:10px 12px;border-bottom:1px solid #dae4ee;text-align:left;font-variant-numeric:tabular-nums}
+.ev-study thead{background:#f4f8fc;color:#47617e}

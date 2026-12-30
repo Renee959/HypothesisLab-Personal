@@ -49,7 +49,11 @@ function conflicts(proposals){
  }
  return reasons;
 }
-export function arbitrate(findings,decisions={}){
+export const evidenceLabels={reset:'尚未复核',supports:'支持',partial:'部分支持',unrelated:'无关',contradicts:'矛盾'};
+export const unsupported=p=>['unrelated','contradicts'].includes(p.rating);
+const reviewed=p=>({supports:3,partial:2,unrelated:-1,contradicts:-2})[p.rating]||0;
+export function arbitrate(findings,decisions={},ratings={}){
+ findings=findings.map(p=>({...p,rating:ratings[p.id]||'reset'}));
  // Complete linkage prevents a long quote from bridging unrelated shorter excerpts.
  const ordered=findings.map(describe).sort((a,b)=>compare(a.title,b.title)||compare(a.p.dimension,b.p.dimension)||compare(a.p.id,b.p.id));
  const groups=[];
@@ -59,16 +63,17 @@ export function arbitrate(findings,decisions={}){
  }
  return groups.map(group=>{
   const owner=group[0].category?.[1];
-  const proposals=group.map(x=>x.p).sort((a,b)=>evidenceRank(b)-evidenceRank(a)||
+  const proposals=group.map(x=>x.p).sort((a,b)=>reviewed(b)-reviewed(a)||evidenceRank(b)-evidenceRank(a)||
    Number(b.dimension===owner)-Number(a.dimension===owner)||weight[b.severity]-weight[a.severity]||
    compare(a.dimension,b.dimension)||compare(a.title,b.title)||compare(a.id,b.id));
   const first=proposals[0],reasons=conflicts(proposals);
+  if(proposals.some(unsupported))reasons.push('有引文不支持判断');
   const id='risk-'+proposals.map(p=>p.id).sort().join('.');
   const decision=decisions[id]||null;
   const chosen=decision&&['accept','edit','resolve'].includes(decision.action)&&proposals.find(p=>p.id===decision.proposal_id);
   const lead=chosen||first;
   const reason=chosen?'人工已选择处理意见':reasons.length?reasons.join('、')+'，需人工复核':
-   tool(first)?'优先展示本地计算结果':owner===first.dimension&&direct(first).length?'优先展示引用直接依据的主责视角':'按直接依据和风险等级排序';
+   first.rating==='supports'?'优先展示经人工核对为支持的意见':tool(first)?'优先展示本地计算结果':owner===first.dimension&&direct(first).length?'优先展示引用直接依据的主责视角':'按直接依据和风险等级排序';
   return {...lead,id,decision,proposals,reason,conflict:!!reasons.length,primary:lead.dimension,
    contributors:[...new Set(proposals.map(p=>p.dimension))]};
  }).sort((a,b)=>weight[b.severity]-weight[a.severity]||compare(a.title,b.title));

@@ -1,0 +1,1253 @@
+{
+  "config": {
+    "model": "bupt/deepseek-v4.1-flash-1214",
+    "temperature": 0.25,
+    "limit": 4096,
+    "ids": [
+      "H19",
+      "H24",
+      "H33",
+      "H35",
+      "H37",
+      "H56"
+    ],
+    "order": [
+      [
+        "joint",
+        "fixed",
+        "dynamic"
+      ],
+      [
+        "fixed",
+        "dynamic",
+        "joint"
+      ],
+      [
+        "dynamic",
+        "joint",
+        "fixed"
+      ]
+    ],
+    "digest": "5a479dfb0b7074b01a014d6f3d465dc87187ffa74149442a60f947ac86315909",
+    "prompt": "12334719ba4229e7e386e2dc1a7ed78561f389b18abc2a7c0453c22f38917924",
+    "masks": {
+      "H19": [
+        "method",
+        "metrics"
+      ],
+      "H24": [
+        "method",
+        "data",
+        "metrics",
+        "repro"
+      ],
+      "H33": [
+        "method",
+        "metrics"
+      ],
+      "H35": [
+        "method",
+        "data",
+        "metrics",
+        "repro"
+      ],
+      "H37": [
+        "method",
+        "repro"
+      ],
+      "H56": [
+        "method",
+        "data",
+        "metrics",
+        "repro"
+      ]
+    }
+  },
+  "rows": [
+    {
+      "trial": 1,
+      "mode": "parent",
+      "calls": [
+        {
+          "ms": 2187,
+          "tokens": 622,
+          "ok": true,
+          "roles": [
+            "method"
+          ],
+          "ids": [
+            "H34",
+            "H54",
+            "H53"
+          ]
+        },
+        {
+          "ms": 9781,
+          "tokens": 775,
+          "ok": true,
+          "roles": [
+            "data"
+          ],
+          "ids": [
+            "H34",
+            "H54",
+            "H53"
+          ]
+        },
+        {
+          "ms": 2407,
+          "tokens": 749,
+          "ok": true,
+          "roles": [
+            "metrics"
+          ],
+          "ids": [
+            "H34",
+            "H54",
+            "H53"
+          ]
+        },
+        {
+          "ms": 3750,
+          "tokens": 685,
+          "ok": true,
+          "roles": [
+            "repro"
+          ],
+          "ids": [
+            "H34",
+            "H54",
+            "H53"
+          ]
+        }
+      ],
+      "answers": {
+        "H34": {
+          "method": 0,
+          "data": 0,
+          "metrics": 0,
+          "repro": 0
+        },
+        "H54": {
+          "method": 0,
+          "data": 0,
+          "metrics": 0,
+          "repro": 0
+        },
+        "H53": {
+          "method": 0,
+          "data": 0,
+          "metrics": 0,
+          "repro": 0
+        }
+      },
+      "summary": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 12,
+        "failed": 0,
+        "f1": null,
+        "tokens": 2831,
+        "ms": 18125,
+        "calls": 4
+      }
+    },
+    {
+      "trial": 1,
+      "mode": "joint",
+      "calls": [
+        {
+          "ms": 6671,
+          "tokens": 1745,
+          "ok": true,
+          "roles": [
+            "method",
+            "data",
+            "metrics",
+            "repro"
+          ],
+          "ids": [
+            "H19",
+            "H24",
+            "H33",
+            "H35",
+            "H37",
+            "H56"
+          ]
+        }
+      ],
+      "answers": {
+        "H19": {
+          "method": 0,
+          "data": 0,
+          "metrics": 1,
+          "repro": 0
+        },
+        "H24": {
+          "method": 0,
+          "data": 1,
+          "metrics": 0,
+          "repro": 0
+        },
+        "H33": {
+          "method": 0,
+          "data": 0,
+          "metrics": 1,
+          "repro": 0
+        },
+        "H35": {
+          "method": 0,
+          "data": 1,
+          "metrics": 1,
+          "repro": 1
+        },
+        "H37": {
+          "method": 0,
+          "data": 0,
+          "metrics": 0,
+          "repro": 1
+        },
+        "H56": {
+          "method": 1,
+          "data": 0,
+          "metrics": 0,
+          "repro": 0
+        }
+      },
+      "summary": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 0,
+        "tn": 16,
+        "failed": 0,
+        "f1": 1.0,
+        "tokens": 1745,
+        "ms": 6671,
+        "calls": 1
+      }
+    },
+    {
+      "trial": 1,
+      "mode": "fixed",
+      "calls": [
+        {
+          "ms": 5297,
+          "tokens": 788,
+          "ok": true,
+          "roles": [
+            "method"
+          ],
+          "ids": [
+            "H19",
+            "H24",
+            "H33",
+            "H35",
+            "H37",
+            "H56"
+          ]
+        },
+        {
+          "ms": 2453,
+          "tokens": 946,
+          "ok": true,
+          "roles": [
+            "data"
+          ],
+          "ids": [
+            "H19",
+            "H24",
+            "H33",
+            "H35",
+            "H37",
+            "H56"
+          ]
+        },
+        {
+          "ms": 2172,
+          "tokens": 917,
+          "ok": true,
+          "roles": [
+            "metrics"
+          ],
+          "ids": [
+            "H19",
+            "H24",
+            "H33",
+            "H35",
+            "H37",
+            "H56"
+          ]
+        },
+        {
+          "ms": 2469,
+          "tokens": 930,
+          "ok": true,
+          "roles": [
+            "repro"
+          ],
+          "ids": [
+            "H19",
+            "H24",
+            "H33",
+            "H35",
+            "H37",
+            "H56"
+          ]
+        }
+      ],
+      "answers": {
+        "H19": {
+          "method": 0,
+          "data": 0,
+          "metrics": 1,
+          "repro": 0
+        },
+        "H24": {
+          "method": 0,
+          "data": 1,
+          "metrics": 0,
+          "repro": 0
+        },
+        "H33": {
+          "method": 0,
+          "data": 0,
+          "metrics": 1,
+          "repro": 0
+        },
+        "H35": {
+          "method": 0,
+          "data": 1,
+          "metrics": 1,
+          "repro": 1
+        },
+        "H37": {
+          "method": 0,
+          "data": 0,
+          "metrics": 0,
+          "repro": 1
+        },
+        "H56": {
+          "method": 1,
+          "data": 0,
+          "metrics": 0,
+          "repro": 0
+        }
+      },
+      "summary": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 0,
+        "tn": 16,
+        "failed": 0,
+        "f1": 1.0,
+        "tokens": 3581,
+        "ms": 12391,
+        "calls": 4
+      }
+    },
+    {
+      "trial": 1,
+      "mode": "dynamic",
+      "calls": [
+        {
+          "ms": 2375,
+          "tokens": 953,
+          "ok": true,
+          "roles": [
+            "method"
+          ],
+          "ids": [
+            "H19",
+            "H24",
+            "H33",
+            "H35",
+            "H37",
+            "H56"
+          ]
+        },
+        {
+          "ms": 1750,
+          "tokens": 553,
+          "ok": true,
+          "roles": [
+            "data"
+          ],
+          "ids": [
+            "H24",
+            "H35",
+            "H56"
+          ]
+        },
+        {
+          "ms": 4344,
+          "tokens": 831,
+          "ok": true,
+          "roles": [
+            "metrics"
+          ],
+          "ids": [
+            "H19",
+            "H24",
+            "H33",
+            "H35",
+            "H56"
+          ]
+        },
+        {
+          "ms": 2375,
+          "tokens": 724,
+          "ok": true,
+          "roles": [
+            "repro"
+          ],
+          "ids": [
+            "H24",
+            "H35",
+            "H37",
+            "H56"
+          ]
+        }
+      ],
+      "answers": {
+        "H19": {
+          "method": 0,
+          "data": 0,
+          "metrics": 1,
+          "repro": 0
+        },
+        "H24": {
+          "method": 0,
+          "data": 1,
+          "metrics": 0,
+          "repro": 0
+        },
+        "H33": {
+          "method": 0,
+          "data": 0,
+          "metrics": 1,
+          "repro": 0
+        },
+        "H35": {
+          "method": 0,
+          "data": 1,
+          "metrics": 1,
+          "repro": 1
+        },
+        "H37": {
+          "method": 0,
+          "data": 0,
+          "metrics": 0,
+          "repro": 1
+        },
+        "H56": {
+          "method": 1,
+          "data": 0,
+          "metrics": 0,
+          "repro": 0
+        }
+      },
+      "summary": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 0,
+        "tn": 16,
+        "failed": 0,
+        "f1": 1.0,
+        "tokens": 3061,
+        "ms": 10844,
+        "calls": 4
+      }
+    },
+    {
+      "trial": 2,
+      "mode": "parent",
+      "calls": [
+        {
+          "ms": 1906,
+          "tokens": 639,
+          "ok": true,
+          "roles": [
+            "method"
+          ],
+          "ids": [
+            "H34",
+            "H54",
+            "H53"
+          ]
+        },
+        {
+          "ms": 4531,
+          "tokens": 564,
+          "ok": true,
+          "roles": [
+            "data"
+          ],
+          "ids": [
+            "H34",
+            "H54",
+            "H53"
+          ]
+        },
+        {
+          "ms": 2765,
+          "tokens": 754,
+          "ok": true,
+          "roles": [
+            "metrics"
+          ],
+          "ids": [
+            "H34",
+            "H54",
+            "H53"
+          ]
+        },
+        {
+          "ms": 2516,
+          "tokens": 735,
+          "ok": true,
+          "roles": [
+            "repro"
+          ],
+          "ids": [
+            "H34",
+            "H54",
+            "H53"
+          ]
+        }
+      ],
+      "answers": {
+        "H34": {
+          "method": 0,
+          "data": 0,
+          "metrics": 0,
+          "repro": 0
+        },
+        "H54": {
+          "method": 0,
+          "data": 0,
+          "metrics": 0,
+          "repro": 0
+        },
+        "H53": {
+          "method": 0,
+          "data": 0,
+          "metrics": 0,
+          "repro": 0
+        }
+      },
+      "summary": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 12,
+        "failed": 0,
+        "f1": null,
+        "tokens": 2692,
+        "ms": 11718,
+        "calls": 4
+      }
+    },
+    {
+      "trial": 2,
+      "mode": "fixed",
+      "calls": [
+        {
+          "ms": 4719,
+          "tokens": 803,
+          "ok": true,
+          "roles": [
+            "method"
+          ],
+          "ids": [
+            "H19",
+            "H24",
+            "H33",
+            "H35",
+            "H37",
+            "H56"
+          ]
+        },
+        {
+          "ms": 5188,
+          "tokens": 1151,
+          "ok": true,
+          "roles": [
+            "data"
+          ],
+          "ids": [
+            "H19",
+            "H24",
+            "H33",
+            "H35",
+            "H37",
+            "H56"
+          ]
+        },
+        {
+          "ms": 2797,
+          "tokens": 1029,
+          "ok": true,
+          "roles": [
+            "metrics"
+          ],
+          "ids": [
+            "H19",
+            "H24",
+            "H33",
+            "H35",
+            "H37",
+            "H56"
+          ]
+        },
+        {
+          "ms": 2094,
+          "tokens": 943,
+          "ok": true,
+          "roles": [
+            "repro"
+          ],
+          "ids": [
+            "H19",
+            "H24",
+            "H33",
+            "H35",
+            "H37",
+            "H56"
+          ]
+        }
+      ],
+      "answers": {
+        "H19": {
+          "method": 0,
+          "data": 0,
+          "metrics": 1,
+          "repro": 0
+        },
+        "H24": {
+          "method": 0,
+          "data": 1,
+          "metrics": 0,
+          "repro": 0
+        },
+        "H33": {
+          "method": 0,
+          "data": 0,
+          "metrics": 1,
+          "repro": 0
+        },
+        "H35": {
+          "method": 0,
+          "data": 1,
+          "metrics": 1,
+          "repro": 1
+        },
+        "H37": {
+          "method": 0,
+          "data": 0,
+          "metrics": 0,
+          "repro": 1
+        },
+        "H56": {
+          "method": 1,
+          "data": 0,
+          "metrics": 0,
+          "repro": 0
+        }
+      },
+      "summary": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 0,
+        "tn": 16,
+        "failed": 0,
+        "f1": 1.0,
+        "tokens": 3926,
+        "ms": 14798,
+        "calls": 4
+      }
+    },
+    {
+      "trial": 2,
+      "mode": "dynamic",
+      "calls": [
+        {
+          "ms": 2219,
+          "tokens": 814,
+          "ok": true,
+          "roles": [
+            "method"
+          ],
+          "ids": [
+            "H19",
+            "H24",
+            "H33",
+            "H35",
+            "H37",
+            "H56"
+          ]
+        },
+        {
+          "ms": 1859,
+          "tokens": 602,
+          "ok": true,
+          "roles": [
+            "data"
+          ],
+          "ids": [
+            "H24",
+            "H35",
+            "H56"
+          ]
+        },
+        {
+          "ms": 4906,
+          "tokens": 747,
+          "ok": true,
+          "roles": [
+            "metrics"
+          ],
+          "ids": [
+            "H19",
+            "H24",
+            "H33",
+            "H35",
+            "H56"
+          ]
+        },
+        {
+          "ms": 5985,
+          "tokens": 712,
+          "ok": true,
+          "roles": [
+            "repro"
+          ],
+          "ids": [
+            "H24",
+            "H35",
+            "H37",
+            "H56"
+          ]
+        }
+      ],
+      "answers": {
+        "H19": {
+          "method": 0,
+          "data": 0,
+          "metrics": 1,
+          "repro": 0
+        },
+        "H24": {
+          "method": 0,
+          "data": 1,
+          "metrics": 0,
+          "repro": 0
+        },
+        "H33": {
+          "method": 0,
+          "data": 0,
+          "metrics": 1,
+          "repro": 0
+        },
+        "H35": {
+          "method": 0,
+          "data": 1,
+          "metrics": 1,
+          "repro": 1
+        },
+        "H37": {
+          "method": 0,
+          "data": 0,
+          "metrics": 0,
+          "repro": 1
+        },
+        "H56": {
+          "method": 1,
+          "data": 0,
+          "metrics": 0,
+          "repro": 0
+        }
+      },
+      "summary": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 0,
+        "tn": 16,
+        "failed": 0,
+        "f1": 1.0,
+        "tokens": 2875,
+        "ms": 14969,
+        "calls": 4
+      }
+    },
+    {
+      "trial": 2,
+      "mode": "joint",
+      "calls": [
+        {
+          "ms": 9844,
+          "tokens": 1195,
+          "ok": true,
+          "roles": [
+            "method",
+            "data",
+            "metrics",
+            "repro"
+          ],
+          "ids": [
+            "H19",
+            "H24",
+            "H33",
+            "H35",
+            "H37",
+            "H56"
+          ]
+        }
+      ],
+      "answers": {
+        "H19": {
+          "method": 0,
+          "data": 0,
+          "metrics": 1,
+          "repro": 0
+        },
+        "H24": {
+          "method": 0,
+          "data": 1,
+          "metrics": 0,
+          "repro": 0
+        },
+        "H33": {
+          "method": 0,
+          "data": 0,
+          "metrics": 1,
+          "repro": 0
+        },
+        "H35": {
+          "method": 0,
+          "data": 1,
+          "metrics": 1,
+          "repro": 1
+        },
+        "H37": {
+          "method": 0,
+          "data": 0,
+          "metrics": 0,
+          "repro": 1
+        },
+        "H56": {
+          "method": 1,
+          "data": 0,
+          "metrics": 0,
+          "repro": 0
+        }
+      },
+      "summary": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 0,
+        "tn": 16,
+        "failed": 0,
+        "f1": 1.0,
+        "tokens": 1195,
+        "ms": 9844,
+        "calls": 1
+      }
+    },
+    {
+      "trial": 3,
+      "mode": "parent",
+      "calls": [
+        {
+          "ms": 3485,
+          "tokens": 594,
+          "ok": true,
+          "roles": [
+            "method"
+          ],
+          "ids": [
+            "H34",
+            "H54",
+            "H53"
+          ]
+        },
+        {
+          "ms": 2906,
+          "tokens": 685,
+          "ok": true,
+          "roles": [
+            "data"
+          ],
+          "ids": [
+            "H34",
+            "H54",
+            "H53"
+          ]
+        },
+        {
+          "ms": 2047,
+          "tokens": 655,
+          "ok": true,
+          "roles": [
+            "metrics"
+          ],
+          "ids": [
+            "H34",
+            "H54",
+            "H53"
+          ]
+        },
+        {
+          "ms": 2500,
+          "tokens": 693,
+          "ok": true,
+          "roles": [
+            "repro"
+          ],
+          "ids": [
+            "H34",
+            "H54",
+            "H53"
+          ]
+        }
+      ],
+      "answers": {
+        "H34": {
+          "method": 0,
+          "data": 0,
+          "metrics": 0,
+          "repro": 0
+        },
+        "H54": {
+          "method": 0,
+          "data": 0,
+          "metrics": 0,
+          "repro": 0
+        },
+        "H53": {
+          "method": 0,
+          "data": 0,
+          "metrics": 0,
+          "repro": 0
+        }
+      },
+      "summary": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 12,
+        "failed": 0,
+        "f1": null,
+        "tokens": 2627,
+        "ms": 10938,
+        "calls": 4
+      }
+    },
+    {
+      "trial": 3,
+      "mode": "dynamic",
+      "calls": [
+        {
+          "ms": 4235,
+          "tokens": 767,
+          "ok": true,
+          "roles": [
+            "method"
+          ],
+          "ids": [
+            "H19",
+            "H24",
+            "H33",
+            "H35",
+            "H37",
+            "H56"
+          ]
+        },
+        {
+          "ms": 2890,
+          "tokens": 740,
+          "ok": true,
+          "roles": [
+            "data"
+          ],
+          "ids": [
+            "H24",
+            "H35",
+            "H56"
+          ]
+        },
+        {
+          "ms": 2063,
+          "tokens": 793,
+          "ok": true,
+          "roles": [
+            "metrics"
+          ],
+          "ids": [
+            "H19",
+            "H24",
+            "H33",
+            "H35",
+            "H56"
+          ]
+        },
+        {
+          "ms": 2016,
+          "tokens": 695,
+          "ok": true,
+          "roles": [
+            "repro"
+          ],
+          "ids": [
+            "H24",
+            "H35",
+            "H37",
+            "H56"
+          ]
+        }
+      ],
+      "answers": {
+        "H19": {
+          "method": 0,
+          "data": 0,
+          "metrics": 1,
+          "repro": 0
+        },
+        "H24": {
+          "method": 0,
+          "data": 1,
+          "metrics": 0,
+          "repro": 0
+        },
+        "H33": {
+          "method": 0,
+          "data": 0,
+          "metrics": 1,
+          "repro": 0
+        },
+        "H35": {
+          "method": 0,
+          "data": 1,
+          "metrics": 1,
+          "repro": 1
+        },
+        "H37": {
+          "method": 0,
+          "data": 0,
+          "metrics": 0,
+          "repro": 1
+        },
+        "H56": {
+          "method": 1,
+          "data": 0,
+          "metrics": 0,
+          "repro": 0
+        }
+      },
+      "summary": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 0,
+        "tn": 16,
+        "failed": 0,
+        "f1": 1.0,
+        "tokens": 2995,
+        "ms": 11204,
+        "calls": 4
+      }
+    },
+    {
+      "trial": 3,
+      "mode": "joint",
+      "calls": [
+        {
+          "ms": 3562,
+          "tokens": 1254,
+          "ok": true,
+          "roles": [
+            "method",
+            "data",
+            "metrics",
+            "repro"
+          ],
+          "ids": [
+            "H19",
+            "H24",
+            "H33",
+            "H35",
+            "H37",
+            "H56"
+          ]
+        }
+      ],
+      "answers": {
+        "H19": {
+          "method": 0,
+          "data": 0,
+          "metrics": 1,
+          "repro": 0
+        },
+        "H24": {
+          "method": 0,
+          "data": 1,
+          "metrics": 0,
+          "repro": 0
+        },
+        "H33": {
+          "method": 0,
+          "data": 0,
+          "metrics": 1,
+          "repro": 0
+        },
+        "H35": {
+          "method": 0,
+          "data": 1,
+          "metrics": 1,
+          "repro": 1
+        },
+        "H37": {
+          "method": 0,
+          "data": 0,
+          "metrics": 0,
+          "repro": 1
+        },
+        "H56": {
+          "method": 1,
+          "data": 0,
+          "metrics": 0,
+          "repro": 0
+        }
+      },
+      "summary": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 0,
+        "tn": 16,
+        "failed": 0,
+        "f1": 1.0,
+        "tokens": 1254,
+        "ms": 3562,
+        "calls": 1
+      }
+    },
+    {
+      "trial": 3,
+      "mode": "fixed",
+      "calls": [
+        {
+          "ms": 2390,
+          "tokens": 926,
+          "ok": true,
+          "roles": [
+            "method"
+          ],
+          "ids": [
+            "H19",
+            "H24",
+            "H33",
+            "H35",
+            "H37",
+            "H56"
+          ]
+        },
+        {
+          "ms": 2188,
+          "tokens": 913,
+          "ok": true,
+          "roles": [
+            "data"
+          ],
+          "ids": [
+            "H19",
+            "H24",
+            "H33",
+            "H35",
+            "H37",
+            "H56"
+          ]
+        },
+        {
+          "ms": 2188,
+          "tokens": 916,
+          "ok": true,
+          "roles": [
+            "metrics"
+          ],
+          "ids": [
+            "H19",
+            "H24",
+            "H33",
+            "H35",
+            "H37",
+            "H56"
+          ]
+        },
+        {
+          "ms": 2156,
+          "tokens": 936,
+          "ok": true,
+          "roles": [
+            "repro"
+          ],
+          "ids": [
+            "H19",
+            "H24",
+            "H33",
+            "H35",
+            "H37",
+            "H56"
+          ]
+        }
+      ],
+      "answers": {
+        "H19": {
+          "method": 0,
+          "data": 0,
+          "metrics": 1,
+          "repro": 0
+        },
+        "H24": {
+          "method": 0,
+          "data": 1,
+          "metrics": 0,
+          "repro": 0
+        },
+        "H33": {
+          "method": 0,
+          "data": 0,
+          "metrics": 1,
+          "repro": 0
+        },
+        "H35": {
+          "method": 0,
+          "data": 1,
+          "metrics": 1,
+          "repro": 1
+        },
+        "H37": {
+          "method": 0,
+          "data": 0,
+          "metrics": 0,
+          "repro": 1
+        },
+        "H56": {
+          "method": 1,
+          "data": 0,
+          "metrics": 0,
+          "repro": 0
+        }
+      },
+      "summary": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 0,
+        "tn": 16,
+        "failed": 0,
+        "f1": 1.0,
+        "tokens": 3691,
+        "ms": 8922,
+        "calls": 4
+      }
+    }
+  ]
+}

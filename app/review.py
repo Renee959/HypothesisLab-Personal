@@ -273,6 +273,21 @@ def run_view(db, rid):
                 if rating:
                     review_counts["reviewed"] += 1
                     review_counts[rating] += 1
+        disputed = {"unrelated", "contradicts"}
+        if any(p.get("rating") in disputed for p in issue["proposals"]):
+            issue["conflict"] = True
+            issue["reason"] = "引文被标为不支持或矛盾，请补证或选择其他意见"
+            decision = issue["decision"]
+            if decision and decision["action"] in ("accept","edit","resolve") and any(
+                p["id"] == decision["proposal_id"] and p.get("rating") in disputed for p in issue["proposals"]):
+                issue["decision"] = None
+        if not issue["decision"]:
+            priority={"supports":0,"partial":1,None:2,"unrelated":3,"contradicts":4}
+            issue["proposals"].sort(key=lambda p:priority[p.get("rating")])
+            best=issue["proposals"][0]
+            issue.update({k:v for k,v in best.items() if k!="id"})
+            if best.get("rating")=="supports" and not issue["conflict"]:
+                issue["reason"]="优先展示人工核对为支持的意见"
     has_excerpts = bool(db.execute(
         "SELECT 1 FROM steps WHERE run_id=? AND context<>'[]' LIMIT 1", (rid,)).fetchone())
     strategy = db.execute("SELECT strategy FROM run_settings WHERE run_id=?", (rid,)).fetchone()
@@ -309,7 +324,7 @@ def add_run(db, version, request_id, model, contexts, strategy="direct", use_mem
     if use_memory:
         if strategy not in ("tools", "mcp") or model == RULE_MODEL or is_cloud(model):
             raise ValueError("local only")
-        freeze(db, version, rid)
+        freeze(db, version, rid, contexts)
     for dimension in DIMENSIONS:
         context = [chunk for chunk in contexts[dimension] if chunk["id"] in allowed]
         db.execute("INSERT INTO steps(run_id,dimension,status,context) VALUES (?,?,'queued',?)",

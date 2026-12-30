@@ -438,7 +438,7 @@ function issueDetail(row) {
           <label for="support-rating">引文能否支持这条判断？</label>
           <div><select id="support-rating">${options([["reset","尚未复核"],["supports","支持判断"],["partial","部分支持"],["unrelated","不支持判断"],["contradicts","与判断矛盾"]],picked.rating??"reset")}</select>
           ${btn("save-support","保存复核","mini")}</div>
-          <small>只评价当前意见的引文，不改变下方的处理决定。</small>
+          <small>判为不支持或矛盾时，已采纳的对应意见将退回补证。</small>
         </div>`:""}
         <p><strong>建议修改</strong>　${esc(picked.recommendation)}</p><p><strong>如何验证</strong>　${esc(picked.verification)}</p></div>
       <label>人工决定<select name="action">${options(Object.entries(decisions).filter(([id])=>id!=="accept" || picked.replacement),state.editDecision?.action??saved?.action??"reset")}</select></label>
@@ -795,6 +795,7 @@ document.addEventListener("click",event=>{
       await json(`/runs/${rid}/issues/${iid}/proposals/${pid}/evidence`,"PUT",{verdict});
       state.run=await request("/runs/"+rid);
       state.proposal=pid;
+      state.editDecision=null;
       state.scrollTarget=".support-review";
       return verdict==="reset"?"已清除这条意见的复核记录。":"已保存引文复核结果。";
     },

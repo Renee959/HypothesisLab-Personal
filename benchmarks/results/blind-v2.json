@@ -1,0 +1,228 @@
+{
+  "model": "bupt/deepseek-v4.1-flash-1214",
+  "digest": "5a479dfb0b7074b01a014d6f3d465dc87187ffa74149442a60f947ac86315909",
+  "labels": {
+    "H01": [
+      "metrics"
+    ],
+    "H02": [
+      "repro"
+    ],
+    "H03": [
+      "method",
+      "metrics"
+    ],
+    "H04": [
+      "metrics"
+    ],
+    "H05": [
+      "repro"
+    ],
+    "H06": [
+      "data"
+    ],
+    "H07": [],
+    "H08": [
+      "method"
+    ],
+    "H09": [
+      "metrics"
+    ],
+    "H10": [],
+    "H11": [
+      "metrics"
+    ],
+    "H12": [
+      "method",
+      "data",
+      "repro"
+    ],
+    "H13": [
+      "method",
+      "metrics",
+      "repro"
+    ],
+    "H14": [],
+    "H15": [
+      "method",
+      "repro"
+    ],
+    "H16": [
+      "method"
+    ],
+    "H17": [
+      "metrics"
+    ],
+    "H18": [
+      "method",
+      "data"
+    ],
+    "H19": [
+      "metrics"
+    ],
+    "H20": [
+      "data"
+    ],
+    "H21": [
+      "repro"
+    ],
+    "H22": [
+      "method"
+    ],
+    "H23": [
+      "data",
+      "repro"
+    ],
+    "H24": [
+      "data"
+    ],
+    "H25": [],
+    "H26": [
+      "data"
+    ],
+    "H27": [
+      "method"
+    ],
+    "H28": [
+      "data"
+    ],
+    "H29": [],
+    "H30": [
+      "repro"
+    ],
+    "H31": [
+      "data"
+    ],
+    "H32": [
+      "method"
+    ],
+    "H33": [
+      "metrics"
+    ],
+    "H34": [],
+    "H35": [
+      "data",
+      "metrics",
+      "repro"
+    ],
+    "H36": [
+      "method"
+    ],
+    "H37": [
+      "repro"
+    ],
+    "H38": [
+      "data",
+      "metrics"
+    ],
+    "H39": [
+      "repro"
+    ],
+    "H40": [
+      "data"
+    ],
+    "H41": [
+      "method"
+    ],
+    "H42": [],
+    "H43": [
+      "method"
+    ],
+    "H44": [
+      "repro"
+    ],
+    "H45": [],
+    "H46": [
+      "metrics"
+    ],
+    "H47": [],
+    "H48": [
+      "data"
+    ],
+    "H49": [
+      "repro"
+    ],
+    "H50": [
+      "metrics"
+    ],
+    "H51": [],
+    "H52": [
+      "metrics",
+      "repro"
+    ],
+    "H53": [],
+    "H54": [],
+    "H55": [
+      "method"
+    ],
+    "H56": [
+      "method"
+    ],
+    "H57": [
+      "repro"
+    ],
+    "H58": [
+      "repro"
+    ],
+    "H59": [
+      "metrics"
+    ],
+    "H60": [
+      "method",
+      "data",
+      "metrics"
+    ]
+  },
+  "calls": [
+    {
+      "ms": 6250,
+      "tokens": 1227,
+      "ok": true
+    },
+    {
+      "ms": 13985,
+      "tokens": 1742,
+      "ok": true
+    },
+    {
+      "ms": 11172,
+      "tokens": 1210,
+      "ok": true
+    },
+    {
+      "ms": 10172,
+      "tokens": 2607,
+      "ok": true
+    },
+    {
+      "ms": 12641,
+      "tokens": 1295,
+      "ok": true
+    },
+    {
+      "ms": 5891,
+      "tokens": 1699,
+      "ok": true
+    },
+    {
+      "ms": 6047,
+      "tokens": 1285,
+      "ok": true
+    },
+    {
+      "ms": 53250,
+      "tokens": 3793,
+      "ok": true
+    },
+    {
+      "ms": 17734,
+      "tokens": 1674,
+      "ok": true
+    },
+    {
+      "ms": 15000,
+      "tokens": 1343,
+      "ok": true
+    }
+  ]
+}

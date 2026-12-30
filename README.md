@@ -6,7 +6,7 @@
 
 [在线工作台](https://hypothesislab-ruimin.sprysouffle9.chatgpt.site/) · [评测中心](https://hypothesislab-ruimin.sprysouffle9.chatgpt.site/#evaluation) · [网页源码与测试](web-workbench/README.md) · [评测方法与实测记录](web-workbench/EVALUATION.md)
 
-网页工作台使用托管身份和 D1 保存个人工作区。访客可运行 12 例合成回归。登录后自动恢复项目和评测历史，付费评测使用当前标签页的个人密钥。网页工作台与下文的 Python 个人部署版各自保存数据，互不读取账户和凭据。
+网页工作台使用托管身份和 D1 保存个人工作区。访客可运行 12 例合成回归，浏览 60 份跨任务方案以及三轮对比实测。参见[评测集、架构对比和复现实验](docs/agent-study.md)。登录后自动恢复项目和评测历史，付费评测使用当前标签页的个人密钥。网页工作台与下文的 Python 个人部署版各自保存数据，互不读取账户和凭据。
 
 ## 从 Agent 开发角度阅读
 

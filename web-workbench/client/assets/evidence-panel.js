@@ -30,7 +30,7 @@ function card(item,preview){
  const name=esc(item.name),id=esc(item.source_id);
  const selection=preview&&cloud?`<label class="permit"><input type="checkbox" value="${id}" data-share>允许发送${item.kind==='tool'?'摘要':'片段'}</label>`:'';
  const record=preview?'':`<span class="subtle">${item.shared?'允许发送':'仅本地'}</span>`;
- const ranking=item.hits?.map(x=>roleLabels[x.role]+' · BM25 '+x.score+' · '+x.words.join(' / ')).join('；');
+ const ranking=item.hits?.map(x=>roleLabels[x.role]+(x.lexical==null?' · BM25 '+x.score:' · BM25 '+x.lexical+' · 概念相似 '+x.semantic+' · 融合 '+x.rrf+' · 重排 '+x.score)+' · '+x.words.join(' / ')).join('；');
  return `<article class="material" data-source="${id}"><div class="material-top"><strong>${name}</strong>${selection}${record}</div>
  <small>${esc(roles(item))}　/　${esc(item.locator)}</small>
  <p>${esc(item.text)}</p>${ranking||item.detail?`<details><summary>${ranking?'匹配依据':'核算方法与记录定位'}</summary><p>${esc(ranking||item.detail)}</p></details>`:''}</article>`;

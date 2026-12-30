@@ -11,7 +11,7 @@ const n=x=>Number.isFinite(x)?x:0;
 const timing=v=>v==null?'—':n(v)<1000?n(v)+' ms':(n(v)/1000).toFixed(1)+' s';
 export function estimate(version,model,allow=[],full=false,tools=false){
  const items=markSharing(previewItems(),allow,model);
- return planReview(snapshot().runs,version,model,items,{full,tools});
+ return planReview(snapshot().runs,version,model,items,{full,tools,versions:snapshot().versions});
 }
 export function controls(version,model){
  previewVersion=version;previewModel=model;
@@ -25,6 +25,9 @@ function summary(plan){
  const reused=plan.steps.filter(s=>s.reused).length;
  return `<p class="flow-estimate">执行 ${4-reused} 项 · 沿用 ${reused} 项 · ${plan.max?(plan.min===plan.max?plan.max:plan.min+'–'+plan.max)+' 次模型调用':'不调用模型'}</p>
  <div class="plan-roles">${plan.steps.map(s=>`<div><b>${roleLabels[s.dimension]}</b><small>${esc(why(s))}${s.useTools&&!s.reused?' · 按需取证':''}</small></div>`).join('')}</div>
+ ${plan.memory?.length?`<details class="project-memory"><summary>项目记忆 · ${plan.memory.length} 条历史处理</summary>
+ <p>仅检索本项目同一版本链最近 90 天的决定。记忆只影响复查安排，不充当证据，不发送给模型。</p>
+ ${plan.memory.map(m=>`<p>v${n(m.number)} · ${esc(m.title)} · ${esc(({accept:'采纳',edit:'改写',reject:'驳回',defer:'暂缓',evidence:'补证',resolve:'已处理'})[m.action])} · ${m.retry?'重新审查':'仅作提示'}</p>`).join('')}</details>`:''}
  ${plan.base?'<p class="subtle">基于父版本 v'+n(plan.base)+'。沿用项保留原发现，人工决定需重新确认。跨字段影响不确定时请选择全部重查。</p>':''}
  ${previewModel==='DeepSeek'?'<p class="subtle">开启按需调用后，模型可检索勾选的片段或读取已选的计算摘要。每个取证视角最多加 1 次调用，计入每日额度。每分钟最多 4 次，达到频率限制时需保持页面打开等待。</p>':''}`;
 }

@@ -464,6 +464,10 @@ def create_app(db_path=None, provider=None, rag=None):
                             VALUES (?,?,?,?,?) ON CONFLICT(run_id,issue_id,proposal_id)
                             DO UPDATE SET verdict=excluded.verdict,updated=excluded.updated""",
                            (rid, iid, pid, body.verdict, utc()))
+            if body.verdict in ("contradicts","unrelated"):
+                db.execute("UPDATE decisions SET action='evidence',replacement='',updated=? "
+                           "WHERE run_id=? AND issue_id=? AND proposal_id=? AND action IN ('edit','accept','resolve')",
+                           (utc(),rid,iid,pid))
             return run_view(db, rid)["evidence_reviews"]
 
     @app.put("/api/runs/{rid}/issues/{iid}/decision")
@@ -473,6 +477,8 @@ def create_app(db_path=None, provider=None, rag=None):
             proposal = next((option for option in issue["proposals"] if option["id"] == body.proposal_id), None)
             if body.proposal_id and proposal is None:
                 raise HTTPException(409, "此判断已更新，请刷新后复核")
+            if proposal and proposal.get("rating") in ("contradicts","unrelated") and body.action in ("accept","edit","resolve"):
+                raise HTTPException(422, "此意见缺乏支持，须先补证或改选意见")
             if issue["conflict"] and body.action in ("accept", "edit", "resolve") and (not proposal or not body.note):
                 raise HTTPException(422, "存在分歧，请选择一条意见并填写裁决依据")
             proposed = proposal["replacement"] if proposal else ""

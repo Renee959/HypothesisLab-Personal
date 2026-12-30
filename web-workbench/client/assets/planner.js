@@ -1,22 +1,58 @@
-import {arbitrate} from './arbitration.js';
+import {arbitrate,unsupported} from './arbitration.js';
 const depends={
  method:['question','hypothesis','task_type','comparison','controls','dataset','split','training','metrics'],
  data:['question','task_type','dataset','split','controls','comparison'],
  metrics:['question','hypothesis','task_type','metrics','comparison','dataset','split'],
  repro:['question','task_type','dataset','split','training','constraints','controls','comparison']
 };
-export const flowVersion='review-2';
+export const flowVersion='review-3';
 export function markSharing(items,allowed,model){
  return items.map(x=>({...x,shared:model==='DeepSeek'&&Boolean(allowed?.some(y=>y.source_id===x.source_id&&y.text===x.text&&y.roles.join()===x.roles.join()))}));
 }
 const only=(items,key)=>items.filter(x=>x.roles.includes(key));
 const signature=(items,key)=>JSON.stringify(only(items,key).map(x=>[x.source_id,x.document_id,x.name,x.locator,x.text,x.detail,!!x.shared]));
-export function planReview(runs,version,model,materials,{full=false,tools=false}={}){
+// Durable decisions are already part of account snapshots. Read only this
+// project's direct ancestors. Retain metadata, never send notes to a provider.
+export function recall(runs,version,model,materials,versions=[],now=Date.now()){
+ const lineage=new Map([...runs.map(r=>r.version),...versions].filter(x=>x&&x.project_id===version.project_id).map(x=>[x.id,x]));
+ const seen=new Set(),dirty=new Set(),visited=new Set(),matches=[];
+ let id=version.parent_id;
+ while(id&&lineage.has(id)&&!visited.has(id)&&visited.size<20){
+  visited.add(id);
+  const v=lineage.get(id);
+  for(const k of Object.keys(version.content))if(v.content[k]!==version.content[k])dirty.add(k);
+  const run=runs.find(r=>r.version_id===id&&r.version.project_id===version.project_id&&r.model===model);
+  if(run){
+   if(run.flowVersion!==flowVersion)break;
+   const groups=arbitrate(run.steps.flatMap(s=>s.findings),run.decisions,run.ratings);
+   for(const g of groups){
+    const d=g.decision;
+    if(!d||!d.updated)continue;
+    const key=g.field+'|'+g.title;
+    if(seen.has(key))continue;
+    seen.add(key);
+    const age=now-Date.parse(d.updated);
+    if(!Number.isFinite(age)||age<0||age>90*86400000||d.action==='reset')continue;
+    const roles=g.contributors;
+    const relevant=[g.field,...roles.flatMap(r=>depends[r]||[])];
+    if(relevant.some(k=>dirty.has(k)))continue;
+    if(roles.some(k=>signature(run.materials||[],k)!==signature(materials,k)))continue;
+    const retry=g.proposals.some(unsupported)||g.conflict||['reject','evidence','defer'].includes(d.action);
+    matches.push({number:v.number,title:g.title,action:d.action,roles,retry});
+    if(matches.length===12)return matches;
+   }
+  }
+  id=v.parent_id;
+ }
+ return matches;
+}
+export function planReview(runs,version,model,materials,{full=false,tools=false,versions=[]}={}){
  const prev=version.parent_id&&runs.find(r=>r.version_id===version.parent_id&&r.version.project_id===version.project_id&&r.model===model&&r.flowVersion===flowVersion);
  const base=prev?.version.number||null;
- const revisit=new Set();
+ const memory=recall(runs,version,model,materials,versions);
+ const revisit=new Set(memory.filter(m=>m.retry).flatMap(m=>m.roles));
  if(prev?.arbitration===1){
-  for(const issue of arbitrate(prev.steps.flatMap(s=>s.findings),prev.decisions)){
+  for(const issue of arbitrate(prev.steps.flatMap(s=>s.findings),prev.decisions,prev.ratings)){
    if(issue.conflict||['reject','evidence','defer'].includes(issue.decision?.action)){
     for(const role of issue.contributors)revisit.add(role);
    }
@@ -35,12 +71,12 @@ export function planReview(runs,version,model,materials,{full=false,tools=false}
  });
  const planned=steps.filter(x=>!x.reused);
  const min=model==='DeepSeek'?planned.length:0;
- return {flowVersion,base,changed,steps,min,max:min+planned.filter(x=>x.useTools).length};
+ return {flowVersion,base,changed,steps,memory,min,max:min+planned.filter(x=>x.useTools).length};
 }
 const label={method:'方法与归因',data:'数据划分',metrics:'评价指标',repro:'可复现性'};
 export function traceText(run){
  if(!run.flowVersion)return [];
- return ['','## 执行追踪','',...run.steps.flatMap(s=>[
+ return ['','## 执行追踪','',...(run.memory||[]).map(m=>'- v'+m.number+' · '+m.title+' · '+(m.retry?'触发复查':'仅提示')),...run.steps.flatMap(s=>[
   '- '+(label[s.dimension]||s.dimension)+' · '+s.reason+(s.reused?' · 沿用 v'+s.reused:'')+' · '+s.findings.length+' 项发现',
   ...s.events.flatMap(e=>['  - 第 '+e.attempt+' 次 · '+e.outcome+' · '+(e.elapsed??'—')+' ms',
    ...e.calls.map(c=>'    - '+c.request_id+' · '+c.status+' · '+c.elapsed+' ms · Token 输入 '+(c.input??'—')+' / 输出 '+(c.output??'—')+

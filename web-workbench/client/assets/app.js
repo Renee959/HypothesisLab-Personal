@@ -4,6 +4,7 @@ import {initialize,managed} from './sync.js';
 import {setupAccount} from "./account.js";
 import {session,hasKey,useKey,removeKey,modelConfig,ruleModel} from "./browser-models.js?v=web3";
 import {setupVault,tabStore,agree} from "./vault.js";
+import {evidenceLabels} from './arbitration.js';
 import {evaluationPanel} from "./eval-panel.js";
 const pages = {
   evaluation:"评测中心",
@@ -152,7 +153,7 @@ function refreshControls() {
   if (state.page==="audit" && state.stage==="preflight" && state.project) render();
   const search=$("search-form")?.querySelector("button");
   if (hosted && search) {
-    search.textContent=state.config.local_models.embedding.ready?"语义检索":"关键词检索";
+    search.textContent=state.config.local_models.embedding.ready?"语义检索":"混合检索";
     if (state.config.local_models.embedding.ready) document.querySelector(".library-search .control")?.remove();
   }
 }
@@ -408,11 +409,13 @@ function issueDetail(row) {
   const choices=options(row.proposals.map(p=>[p.id,`${state.config.dimensions[p.dimension]}（${judgments[p.judgment]} · ${levels[p.severity]}）`]),picked.id);
   const details=`<div class="detail risk-detail-text">
     <div class="risk-meta">${tag(levels[row.severity],levelClass[row.severity])}<span>${esc(state.fields[row.field])} · ${esc(decisions[issueStatus(row)])}</span></div>
-    ${row.reason&&row.proposals.length>1?`<p>${tag(row.conflict?"存在分歧":"合并重复意见",row.conflict?"high":"")} ${esc(row.reason)}。${row.conflict?"采纳或确认处理时请填写依据。":""}</p>`:""}
+    ${row.reason&&(row.proposals.length>1||row.conflict)?`<p>${tag(row.conflict?"存在分歧":"合并重复意见",row.conflict?"high":"")} ${esc(row.reason)}。${row.conflict?"采纳或确认处理时请填写依据。":""}</p>`:""}
     ${row.conflict&&!row.reason?"视角存在分歧，请填写裁决依据。":""}
     <form id="decision-form" class="decision-form"><label for="proposal-picker">审查意见<select id="proposal-picker" name="proposal_id">${choices}</select></label>
       <div class="proposal"><strong>${esc(picked.title)}</strong><p>${esc(picked.rationale)}</p>
         ${picked.evidence.length?picked.evidence.map(evidence).join(""):'<p class="subtle">缺少可核对的引文，请补充依据。</p>'}
+        ${state.run.arbitration===1&&picked.evidence.length?`<label>这条意见的引文是否支持判断？<select id="evidence-rating">${options(Object.entries(evidenceLabels),picked.rating||'reset')}</select></label>
+        <small>选择后立即保存。标记无关或矛盾后，已采纳的改写将转为待补证。</small>`:''}
         <p><strong>建议修改</strong>　${esc(picked.recommendation)}</p><p><strong>如何验证</strong>　${esc(picked.verification)}</p></div>
       <label>人工决定<select name="action">${options(Object.entries(decisions).filter(([id])=>id!=="accept" || picked.replacement),state.editDecision?.action??saved?.action??"reset")}</select></label>
       <label class="decision-replacement" ${(state.editDecision?.action??saved?.action)==="edit"?"":"hidden"}>修改后的字段内容<textarea name="replacement" placeholder="选择修改后采纳时填写">${esc(state.editDecision?.replacement??saved?.replacement??picked.replacement)}</textarea></label>
@@ -429,7 +432,7 @@ function library() {
   const search=`<form id="search-form" class="search-bar">
     <input name="q" aria-label="查找相关证据" value="${esc(state.searchQuery ?? "")}" required minlength="2" maxlength="1500"
       placeholder="输入研究问题，检索资料证据">
-    <button type="submit" class="btn primary" ${hosted||ready?"":"disabled"}>${ready?"语义检索":"关键词检索"}</button>
+    <button type="submit" class="btn primary" ${hosted||ready?"":"disabled"}>${ready?"语义检索":"混合检索"}</button>
   </form>
   ${state.search?(found.length?`<div class="search-results">${found.map(hit=>`<div class="evidence">
     <small>${esc(hit.name)}（${esc(hit.locator)}）</small><p>${esc(hit.text)}</p><div class="buttons">
@@ -809,6 +812,14 @@ document.addEventListener("change",event=>{
     "decision-filter":()=>{state.decisionFilter=value;},
     "plan-document":async()=>{
       state.planDocument=value?await request(`/projects/${state.project.id}/documents/${value}`):null;
+    },
+    "evidence-rating":async()=>{
+      const row=issue(),pid=$('proposal-picker').value;
+      const saved=await json(`/runs/${state.run.id}/issues/${row.id}/rating`,"PUT",{proposal_id:pid,verdict:value});
+      state.run.issues=state.run.issues.map(x=>x.id===saved.id?saved:x);
+      state.proposal=pid;
+      if(['unrelated','contradicts'].includes(value))state.editDecision=null;
+      return '已保存引文复核 · '+evidenceLabels[value];
     },
     "proposal-picker":()=>{
       state.proposal=value;state.editDecision={...state.editDecision,

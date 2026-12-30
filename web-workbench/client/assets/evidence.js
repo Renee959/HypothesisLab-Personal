@@ -51,6 +51,50 @@ function frequencies(words){
  for(const w of words)counts.set(w,(counts.get(w)||0)+1);
  return counts;
 }
+// Small multilingual domain concept vectors. No remote embedding call.
+const concepts=[
+ ['数据泄漏','数据泄露','测试集污染','跨集','data leakage','test contamination','训练测试重叠'],
+ ['划分','分区','留出','holdout','held-out','split','partition','测试集'],
+ ['预处理','预处理器','标准化','归一化','imputation','normalization','preprocessing'],
+ ['控制变量','混杂','消融','ablation','confound','对照','基线','baseline'],
+ ['统计显著','置信区间','不确定性','confidence interval','uncertainty','显著性检验'],
+ ['复现','随机种子','实验重跑','重新运行','seed','replicability','reproducibility'],
+ ['精确率','查准率','precision'],['召回率','查全率','recall','sensitivity'],
+ ['宏平均','macro f1','macro-f1','等权汇总'],['版本','环境','依赖','version','environment'],
+ ['训练预算','算力','资源限制','computational budget','计算预算'],
+ ['重复样本','重复标识','近重复','重复数据','duplicate','overlap','样本重叠']
+];
+function conceptVector(s){
+ const t=s.toLowerCase();
+ return concepts.flatMap((group,i)=>group.some(k=>t.includes(k))?[i]:[]);
+}
+function conceptMatch(want,text){
+ if(!want.length)return {semantic:0,terms:[]};
+ const lower=text.toLowerCase(),have=conceptVector(lower);
+ const terms=want.filter(k=>have.includes(k)).map(k=>concepts[k].find(x=>lower.includes(x)));
+ return {semantic:terms.length/Math.sqrt(want.length*(have.length||1)),terms};
+}
+function rerank(hits,limit){
+ const fusion=new Map();
+ for(const key of ['lexical','semantic']){
+  hits.filter(h=>h[key]>0).sort((a,b)=>b[key]-a[key]).slice(0,Math.max(12,limit*4))
+   .forEach((hit,i)=>fusion.set(hit,(fusion.get(hit)||0)+1/(21+i)));
+ }
+ const ranked=[...fusion].map(([hit,rrf])=>({...hit,rrf,
+  score:.35*rrf*10.5+.3*hit.semantic+.25*hit.lexical/(1+hit.lexical)+.1*hit.coverage}));
+ return ranked.sort((a,b)=>b.score-a.score||a.source_id.localeCompare(b.source_id));
+}
+export function librarySearch(query,chunks,limit){
+ const want=conceptVector(query),words=[...new Set(tokenize(query))];
+ const ranked=rerank(chunks.map(row=>{
+  const text=(row.name+' '+row.text).toLowerCase();
+  const lexical=words.filter(w=>text.includes(w)).length+(text.includes(query.toLowerCase())?4:0);
+  return {row,source_id:String(row.id),lexical,...conceptMatch(want,text),coverage:Math.min(1,lexical/(words.length||1))};
+ }),limit);
+ const seen=new Set();
+ return ranked.filter(h=>!seen.has(h.row.text)&&seen.add(h.row.text)).slice(0,limit)
+  .map(h=>({...h.row,rerank:h.score,semantic:h.semantic}));
+}
 // BM25 over overlapping section windows. Retain the frozen text used for every citation.
 export function documentSearch(plan,documents){
  const passages=[];
@@ -73,6 +117,7 @@ export function documentSearch(plan,documents){
    for(const word of tokenize(s).slice(0,100))q.set(word,Math.max(weight,q.get(word)||0));
   }
   const ranked=[];
+  const want=conceptVector(hints+' '+keys.split(' ').map(k=>plan[k]||'').join(' '));
   for(const p of passages){
    const matched=[];let score=0,best=0,anchor='';
    for(const [word,weight] of q){
@@ -83,22 +128,25 @@ export function documentSearch(plan,documents){
     if(weight>=1)matched.push(word);
     if(add>best&&weight>=1){best=add;anchor=word}
    }
-   if(!matched.length)continue;
+   const {semantic,terms}=conceptMatch(want,p.chunk.text);
+   if(!matched.length&&!semantic)continue;
+   if(!anchor)anchor=terms[0];
+   matched.push(...terms.filter(t=>!matched.includes(t)));
    const {chunk,doc}=p;
    const pos=chunk.text.toLowerCase().indexOf(anchor);
    const start=Math.max(0,Math.min(pos-150,chunk.text.length-480));
    const text=chunk.text.slice(start,start+480);
-   ranked.push({score,role,source_id:'doc:'+chunk.id,kind:'document',name:doc.name,document_id:doc.id,locator:chunk.locator+(chunk.text.length>480?' · 节选':''),url:doc.url||"",text,
+   ranked.push({lexical:score,semantic,coverage:Math.min(1,matched.length/Math.max(1,q.size)),role,source_id:'doc:'+chunk.id,kind:'document',name:doc.name,document_id:doc.id,locator:chunk.locator+(chunk.text.length>480?' · 节选':''),url:doc.url||"",text,
     words:matched.filter(w=>text.toLowerCase().includes(w)).slice(0,6)});
   }
   const seen=new Set();let n=0;
-  for(const item of ranked.sort((a,b)=>b.score-a.score)){
+  for(const item of rerank(ranked,3)){
    if(!item.words.length||seen.has(item.text))continue;
    seen.add(item.text);
    const key=item.source_id+'@'+item.text;
    if(!merged.has(key))merged.set(key,{...item,roles:[],hits:[]});
    const entry=merged.get(key);
-   entry.roles.push(role);entry.hits.push({role,score:Number(item.score.toFixed(3)),words:item.words});
+   entry.roles.push(role);entry.hits.push({role,lexical:+item.lexical.toFixed(3),semantic:+item.semantic.toFixed(3),rrf:+item.rrf.toFixed(4),score:Number(item.score.toFixed(3)),words:item.words});
    if(++n===3)break;
   }
  }

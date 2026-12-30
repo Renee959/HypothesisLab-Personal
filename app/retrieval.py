@@ -83,12 +83,16 @@ def tokens(value):
     )
 
 
-def keyword_ranks(query, chunks, limit):
+def expanded_query(query):
     expanded = query.lower()
     for chinese, aliases in SEARCH_TERMS.items():
         if any(re.search(r"\b" + re.escape(alias) + r"\b", expanded) for alias in aliases):
             expanded += " " + chinese
-    wanted = tokens(expanded)
+    return expanded
+
+
+def keyword_ranks(query, chunks, limit):
+    wanted = tokens(expanded_query(query))
     document_terms = [
         (chunk["id"], tokens(f'{chunk["name"]} {chunk["locator"]} {chunk["text"]}'))
         for chunk in chunks

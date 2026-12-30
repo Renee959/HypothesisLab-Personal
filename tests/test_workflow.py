@@ -77,7 +77,7 @@ class WorkflowTests(unittest.TestCase):
                                     json={"name": "测试评测协议", "content": SAMPLE_REFERENCE})
         self.assertEqual(document.status_code, 201)
 
-    def test_evidence_review_is_per_proposal_and_separate_from_decision(self):
+    def test_evidence_review_revokes_only_disputed_proposal(self):
         start = self.client.post(f"/api/versions/{self.initial['id']}/runs",json={"request_id":"rating-run-01"})
         rid = start.json()["id"]
         base = f"/api/runs/{rid}"
@@ -90,12 +90,17 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(self.client.put(url(missing),json={"verdict":"supports"}).status_code,422)
         self.assertEqual(self.client.put(path,json={"verdict":"invalid"}).status_code,422)
         self.assertEqual(self.client.put(path.replace(valid["id"], "unrelated"),json={"verdict":"supports"}).status_code,404)
+        decision_path=f"{base}/issues/{valid['id']}/decision"
+        edit=dict(action="edit",proposal_id=valid["proposals"][0]["id"],replacement="重新核查对照组",note="原始实验记录")
+        self.assertEqual(self.client.put(decision_path,json=edit).status_code,200)
         for value in ["supports","contradicts","contradicts"]:
             res = self.client.put(path,json={"verdict":value}).json()
             self.assertEqual((res["reviewed"],res[value]),(1,1))
         self.assertEqual(self.client.get(base+"/trace").json()["evidence_reviews"]["supports"],0)
         self.assertIn("引文人工复核 与判断矛盾",self.client.get(base+"/report").text)
-        self.assertIsNone(next(i for i in self.client.get(base).json()["issues"] if i["id"]==valid["id"])["decision"])
+        decision=next(i for i in self.client.get(base).json()["issues"] if i["id"]==valid["id"])["decision"]
+        self.assertEqual((decision["action"],decision["replacement"]),("evidence",""))
+        self.assertEqual(self.client.put(decision_path,json=edit).status_code,422)
         self.assertEqual(self.client.put(path,json={"verdict":"reset"}).json()["reviewed"],0)
 
     def finished(self, rid):
